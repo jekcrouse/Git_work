@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>사업성 분석 양식</title>
+<meta name="claude:search" content="부동산 개발사업 사업성 분석 양식. 개요·면적, 상품별 면적표, 공기 산식, 도면·개요 PDF·엑셀 첨부 시 면적 자동 반영, 실거래 자료로 주변 시세 집계, 분양 일정과 계약금·중도금·잔금 수금, 사업비 항목(평당·요율·1식·월액), 법정 세금·부담금, 자기자본·브릿지론·PF를 직접 입력하면 월별 현금흐름에서 이자를 계산해 수지표, IRR, 민감도, 검증 경고를 만듭니다. 엑셀 FS(AREA·FS·SALE·CF 시트)를 하나로 옮긴 탭형 계산 양식입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+KR:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: the FS workbook a 시행사 team fills in, turned into one linked form
+   IDEA the FS sheets as tabs (개요·면적 → 상품 → 분양 → 사업비 → 세금 → 금융 → 수지 → 현금흐름), every number flows forward
+   PICTURE result tab: revenue/cost stack and a monthly loan-balance and cumulative-cash chart; KPI strip always on top
+   COLOUR black ground (always dark, at the user's request), mint KPI type; red for loss and failed checks
+   TYPE Space Grotesk 700 figures + Noto Sans KR text
+   LAYOUT sticky mint KPI strip, tab row, one wide form column; phone: same order, tables scroll sideways */
+:root{color-scheme:dark;--bg:light-dark(#ffffff,#0a0a0a);--ink:light-dark(#0b0b0b,#f1f1f1);--mute:light-dark(#5a5a5a,#a3a3a3);--line:light-dark(#0b0b0b1f,#ffffff24);--field:light-dark(#b8f5d0,#0f1d15);--fink:light-dark(#0b0b0b,#b8f5d0);--mint:#b8f5d0;--neg:light-dark(#c8102e,#ff6b81);--panel:light-dark(#f6f6f5,#141414)}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+select option{background:#141414;color:#f1f1f1}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:150px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+.pad{padding-inline:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.pad{padding-block:24px 14px}
+h1{font:700 clamp(28px,3.6vw,42px)/1.08 "Space Grotesk","Noto Sans KR",sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font:700 clamp(20px,2.2vw,26px)/1.2 "Space Grotesk","Noto Sans KR",sans-serif;margin:0 0 8px}
+h3{font-size:16px;margin:18px 0 6px}
+p{margin:0 0 10px;max-width:76ch}
+.lede{color:var(--mute);margin-top:6px}
+.kpi{position:sticky;top:0;z-index:10;background:var(--field);color:var(--fink)}
+.kpi .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.6em,1fr));gap:4px 16px;padding-block:10px}
+.kpi b{display:block;font:700 clamp(18px,2vw,24px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12.5px}
+.kpi a{color:inherit}
+nav.tabs{position:sticky;top:var(--kh,64px);z-index:9;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:6px}
+nav.tabs a{flex:none;text-decoration:none;color:var(--ink);padding:10px 12px;border-radius:8px;font-size:15px;white-space:nowrap;min-height:44px;display:flex;align-items:center}
+nav.tabs a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav.tabs a:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+nav.tabs a[aria-current=page]:hover{background:var(--ink)}
+main.pad{padding-block:22px 60px}
+section[data-tab]{display:none}
+section[data-tab].on{display:block}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+fieldset{border:1px solid var(--line);border-radius:10px;padding:12px 14px 14px;margin:0 0 14px;background:var(--panel)}
+legend{font-weight:700;padding:0 6px;font-size:15px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,9em) 4.6em;align-items:center;gap:8px;padding:3px 0}
+.row.t{grid-template-columns:minmax(0,1fr) minmax(0,16em)}
+.row label{font-size:14px;line-height:1.3}
+.u{font-size:13px;color:var(--mute);white-space:nowrap}
+input,select,textarea{font:500 16px/1.2 Inter,"Noto Sans KR",sans-serif;padding:9px 8px;border:1px solid color-mix(in srgb,var(--ink) 35%,transparent);border-radius:6px;background:var(--bg);color:var(--ink);width:100%}
+input[type=number]{text-align:right;font-variant-numeric:tabular-nums}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink)}
+input[type=range]{padding:0;border:0;height:40px;accent-color:var(--ink);background:transparent}
+textarea{min-height:140px;font:13px/1.4 ui-monospace,Menlo,monospace}
+button{font:500 15px/1 "Noto Sans KR",Inter,sans-serif;min-height:44px;padding:0 16px;border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:999px;cursor:pointer}
+button:hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+button.sm{min-height:36px;padding:0 10px;font-size:14px}
+button.x{min-height:36px;width:36px;padding:0;border-radius:50%;border-width:1px;font-size:18px}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--ink) 55%,var(--mint));outline-offset:2px}
+.d{font-size:13.5px;color:var(--mute);margin:6px 0 0;line-height:1.55}
+.d b{color:var(--ink);font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel)}
+.card .hd{display:grid;grid-template-columns:7.5em 9.5em minmax(0,1fr) 36px;gap:8px;align-items:center;margin-bottom:8px}
+.card .fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5em,1fr));gap:8px 10px}
+.card .fl label{display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.rl{position:relative;height:64px;margin:10px 8px 0}
+.rl .all{position:absolute;left:0;right:0;top:24px;height:8px;border-radius:4px;background:color-mix(in srgb,var(--ink) 12%,transparent)}
+.rl .mk{position:absolute;top:24px;height:8px;background:var(--ink);opacity:.45;border-radius:2px}
+.rl .cur{position:absolute;top:12px;width:3px;height:32px;margin-left:-1.5px;background:var(--ink)}
+.rl .tk{position:absolute;top:36px;font-size:12px;transform:translateX(-50%);white-space:nowrap;color:var(--mute)}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:14px}
+.t th,.t td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.t th{font-weight:600;font-size:13px;color:var(--mute);white-space:nowrap}
+.t td.n,.t th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.t tr.tot td{font-weight:700;border-top:1.5px solid var(--ink)}
+.t tr.grp td{font-weight:700;background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.t .src{font-size:12.5px;color:var(--mute)}
+.ci td{padding:4px 4px}
+.ci input,.ci select{padding:7px 6px;font-size:14.5px}
+.ci{min-width:1160px}
+.ci td:nth-child(10) input{width:6.5em}
+#taxT td input{width:6.5em;padding:6px}
+.rulebox{max-width:560px;margin-bottom:14px}
+.row.ins{grid-template-columns:1fr}
+.drop{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1.5px dashed var(--line);border-radius:10px;padding:12px;margin:8px 0;cursor:pointer}
+.drop input{font-size:15px;max-width:100%}
+.drop span{font-size:14px;color:var(--mute)}
+.t caption{caption-side:bottom;text-align:left}
+details{margin:6px 0}summary{cursor:pointer;padding:6px 0;font-weight:500}
+.inst{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.inst span{display:inline-flex;align-items:center;gap:3px}
+.inst input{width:4.6em;padding:6px}
+.inst i{font-style:normal;font-size:12px;color:var(--mute)}
+.ci td:nth-child(1){min-width:13em}.ci td:nth-child(2){min-width:7em}.ci td:nth-child(4),.ci td:nth-child(5){min-width:9em}
+.cf{font-size:13px;min-width:max-content}
+.cf th:first-child,.cf td:first-child{position:sticky;left:0;background:var(--bg);z-index:1}
+.off td{color:var(--mute)}
+.chk{list-style:none;padding:0;margin:0}
+.chk li{padding:8px 0 8px 30px;border-bottom:1px solid var(--line);position:relative}
+.chk li::before{content:"✓";position:absolute;left:4px;font-weight:700}
+.chk li.w::before{content:"!";color:var(--neg)}
+.chk li.w{color:var(--neg)}
+.chk li.i::before{content:"i";color:var(--mute)}
+.big{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;margin-bottom:14px}
+.big .v{font:700 clamp(40px,5.6vw,72px)/1 "Space Grotesk",sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.big .s{font:700 clamp(18px,2vw,24px)/1.2 "Space Grotesk","Noto Sans KR",sans-serif}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:3.4em minmax(0,1fr);gap:10px;align-items:center}
+.track{display:flex;height:40px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.sg{height:100%;display:flex;align-items:center;justify-content:center;font:600 13px/1 Inter,"Noto Sans KR",sans-serif;white-space:nowrap;overflow:hidden}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:13px}
+.leg i{display:inline-block;width:11px;height:11px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.fig{position:relative;height:300px;margin-top:8px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12.5px Inter,"Noto Sans KR",sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.sens td{text-align:center;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sens td small{display:block;font-size:12px;color:var(--mute)}
+.sens td.cur{outline:2.5px solid var(--ink);outline-offset:-3px;font-weight:700}
+.sens th{text-align:center}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.strip{display:flex;gap:2px;align-items:flex-end;height:90px;margin-top:8px}
+.strip i{flex:1;background:var(--ink);opacity:.75;min-height:1px}
+.strip i.c{background:var(--mint);opacity:1;border:1px solid var(--ink)}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 7.6em 4em}.row.t{grid-template-columns:minmax(0,1fr)}.card .hd{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}.card .hd input{grid-column:1/3}.t{font-size:13px}.kpi .wrap{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi .hide{display:none}}
+</style>
+</head>
+<body>
+<header class="pad"><div class="wrap">
+  <h1>사업성 분석 양식</h1>
+  <p class="lede">개요·면적부터 현금흐름까지 탭 순서대로 채우면 모든 값이 다음 탭으로 이어집니다. 금액 억원, 단가 만원/평, 면적 ㎡(평 병기), 1평 = 3.3058㎡.</p>
+</div></header>
+<div class="kpi" id="kpiBar"><div class="wrap" id="kpi"></div></div>
+<nav class="tabs" aria-label="양식 단계"><div class="wrap" id="tabs"></div></nav>
+<main class="pad"><div class="wrap">
+
+<section data-tab="overview">
+  <h2>1. 개요·면적</h2>
+  <p>건축개요는 모두 직접 입력하거나, 도면·개요 PDF·엑셀을 첨부해 면적을 자동으로 채웁니다. 연면적은 지상·지하를 따로 넣고, 건폐율·용적률·평 환산은 자동입니다.</p>
+  <div id="ovF"></div>
+  <div class="grid2"><div id="ovA"></div><div id="ovB"></div></div>
+</section>
+
+<section data-tab="products">
+  <h2>2. 상품·분양가</h2>
+  <p>상품(타입)마다 세대수와 전용·공용·기타공용·주차장 면적을 넣습니다. 분양가는 시세 하한 −20%부터 상한 +30% 범위 안에서 움직입니다. 공사비는 상품별 계약면적 비중으로 연면적을 나눠 계산합니다.</p>
+  <div id="mkt"></div>
+  <div class="tools"><button type="button" id="addProd">상품 추가</button></div>
+  <div id="rule" class="rulebox"></div>
+  <div class="cards" id="prods"></div>
+  <h3>면적표</h3>
+  <div class="scroll"><table class="t" id="areaT"></table></div>
+  <p class="d" id="areaChk"></p>
+</section>
+
+<section data-tab="sales">
+  <h2>3. 분양 일정·수금</h2>
+  <p>월별 분양률은 분양 개시월부터 쉼표로 넣습니다. 합계가 100%보다 작으면 나머지는 미분양으로 남습니다. 중도금은 공사기간에 고르게 나눠 걷고, 잔금은 준공월에 들어옵니다.</p>
+  <div class="grid2"><div id="saleR"></div><div id="saleN"></div></div>
+  <h3>월별 계약(밝은 막대)과 수금(검은 막대)</h3>
+  <div class="strip" id="strip"></div>
+  <p class="d" id="stripD"></p>
+</section>
+
+<section data-tab="costs">
+  <h2>4. 사업비</h2>
+  <p>항목마다 산정 방식(평당·요율·1식·월액·세대당), 기준, 집행 시점, 부가세 대상 여부를 고릅니다. 직접공사비는 상품 탭의 공사비 단가로 계산되고, 법정 세금·부담금은 세금 탭에서 계산됩니다.</p>
+    <div class="grid2"><div id="landBox"></div><div id="consBox"></div></div>
+  <div class="scroll"><table class="t ci" id="costT"></table></div>
+</section>
+
+<section data-tab="taxes">
+  <h2>5. 세금·부담금</h2>
+  <p>정부·지자체 기준을 적용합니다. 세율은 고칠 수 있고, 해당하지 않는 항목은 흐리게 0으로 계산됩니다. 광역교통 표준건축비와 채권 할인율은 고시·시세 확인 후 입력하세요.</p>
+  <div class="grid2"><div id="taxA"></div><div><div class="scroll"><table class="t" id="taxT"></table></div></div></div>
+</section>
+
+<section data-tab="finance">
+  <h2>6. 금융</h2>
+  <p>자기자본과 브릿지론(B/L)은 토지계약 월에 들어오고, 착공월에 PF가 B/L을 갚습니다. 그 뒤 부족한 자금은 PF 한도 안에서 인출하고, 분양 수금으로 PF부터 상환합니다. 이자는 매월 잔액에 붙습니다.</p>
+  <div class="grid2"><div id="finA"></div><div id="finB"></div></div>
+</section>
+
+<section data-tab="result">
+  <h2>7. 수지·판단</h2>
+  <div class="big"><span class="v" id="rProfit">—</span><span class="s" id="rRos">—</span></div>
+  <div class="grid2">
+    <div><h3>매출과 비용</h3><div class="bars" id="bars"></div><div class="leg" id="leg"></div>
+      <h3>대출 잔액과 누적 사업현금</h3><div class="fig"><svg id="cfChart" role="img" aria-label="월별 대출 잔액과 누적 사업현금"></svg></div></div>
+    <div><h3>검증</h3><ul class="chk" id="checks"></ul></div>
+  </div>
+  <div class="grid2" style="margin-top:18px">
+    <div><h3>수지표</h3><div class="scroll"><table class="t" id="pl"></table></div></div>
+    <div><h3>민감도: 분양가 × 공사비 (세전 이익률, 이익 억원)</h3><div class="scroll"><table class="t sens" id="sens"></table></div>
+      <p class="d">분양가와 공사비를 현재 값에서 일괄 조정해 월별 현금흐름까지 다시 계산한 값입니다. 금융비용도 함께 바뀝니다.</p></div>
+  </div>
+</section>
+
+<section data-tab="cashflow">
+  <h2>8. 월별 현금흐름</h2>
+  <p>억원. 세로 첫 열은 고정됩니다. 연도 합계는 아래 표에 있습니다.</p>
+  <div class="scroll"><table class="t cf" id="cfT"></table></div>
+  <h3>연도별 합계</h3>
+  <div class="scroll"><table class="t cf" id="cfY"></table></div>
+</section>
+
+<section data-tab="data">
+  <h2>9. 저장·불러오기</h2>
+  <p>입력은 이 브라우저에 자동 저장됩니다. 다른 기기나 동료에게 넘길 때는 JSON을 복사해 붙여 넣으세요.</p>
+  <div class="tools"><button type="button" id="copyJ">JSON 복사</button><button type="button" id="loadJ">붙여 넣은 JSON 불러오기</button><button type="button" id="blank">빈 양식으로 시작</button><button type="button" id="sample">예시값으로 되돌리기</button></div>
+  <textarea id="json" aria-label="양식 JSON"></textarea>
+  <p class="d" id="jsonMsg"></p>
+</section>
+</div></main>
+
+<script>
+{
+const PY=3.305785;
+const GRP={apt:{n:"공동주택",h:1,res:1,c:740},ot:{n:"오피스텔",res:1,c:760},nb:{n:"근린생활시설",c:720},of:{n:"업무시설",c:960},ki:{n:"지식산업센터",c:620},ht:{n:"숙박시설",c:850},cu:{n:"문화·집회",c:720},et:{n:"기타",c:700}};
+const KIND={sale:"분양",rent:"임대(일괄매각)",don:"기부채납"};
+const CAT={L:"토지비",I:"간접공사비",S:"용역비",M:"판매관리비",T:"제세공과·분담금",E:"기타비용"};
+const MET={py:"만원/평",pct:"%",lump:"1식(억)",mon:"만원/월",unit:"만원/세대"};
+const BASE={none:"—",buy:"매입면적",gfa:"연면적",gup:"지상연면적",gdn:"지하연면적",ctrx:"주차장 제외 면적",rev:"총매출",revR:"주거매출",revN:"비주거매출",land:"토지비",cons:"직접공사비",units:"세대(실)수"};
+const TIM={m0:"토지계약",pre:"인허가 기간",cons:"공사 기간(S커브)",sale:"분양 계약",rev:"분양 수금",end:"준공",all:"전 기간"};
+const ZONES=["제1종전용주거지역","제2종전용주거지역","제1종일반주거지역","제2종일반주거지역","제3종일반주거지역","준주거지역","중심상업지역","일반상업지역","근린상업지역","유통상업지역","전용공업지역","일반공업지역","준공업지역","보전녹지지역","생산녹지지역","자연녹지지역","보전관리지역","생산관리지역","계획관리지역","농림지역","자연환경보전지역"];
+const it=(cat,name,m,v,base,t,vat,n)=>({cat,name,m,v,base,t,vat,n:n||0});
+const SAMPLE={
+ ov:{name:"예시 주상복합 사업",use:"오피스텔·근린생활시설·문화시설",height:140,addr:"서울특별시 예시구 예시동 123 일원",zone:"준주거지역",district:"지구단위계획구역",region:"cap",struct:"철근콘크리트구조(RC)",siteBuy:4000,siteExcl:200,fUp:35,fDown:6,fRoof:1,bArea:2200,gfaUp:26000,gfaDown:12000,bcrMax:60,farMax:800},
+ sch:{start:"2027-01",permitM:12,consAuto:1,consM:40,settleM:3,a:1.0,b:1.0,c:1.1,d:1.0,e:2,f:1.0},
+ land:{mode:"unit",unit:7000,total:847},
+ prods:[
+  {grp:"ot",kind:"sale",name:"오피스텔 59",units:130,excl:59.5,com:21.9,oth:3,park:40,basis:"계약",lo:2400,hi:3000,price:2700,cost:900},
+  {grp:"ot",kind:"sale",name:"오피스텔 84",units:80,excl:84.5,com:31.1,oth:4.2,park:57,basis:"계약",lo:2600,hi:3300,price:2900,cost:900},
+  {grp:"nb",kind:"sale",name:"근생 1층",units:1,excl:1200,com:366,oth:0,park:760,basis:"계약",lo:4000,hi:5500,price:4500,cost:720},
+  {grp:"nb",kind:"sale",name:"근생 지하1층",units:1,excl:1100,com:330,oth:0,park:700,basis:"계약",lo:1500,hi:2500,price:2000,cost:720},
+  {grp:"cu",kind:"don",name:"문화시설(기부채납)",units:1,excl:1500,com:450,oth:0,park:950,basis:"계약",lo:0,hi:0,price:0,cost:720}],
+ sale:{R:{off:0,curve:"30,10,10,10,5,5,5,5,5,5,5,5",dep:10,inst:[{m:6,p:8.33},{m:11,p:8.33},{m:16,p:8.33},{m:21,p:8.33},{m:26,p:8.34},{m:31,p:8.34}],bal:40},N:{off:6,curve:"30,20,20,10,10,10",dep:20,inst:[{m:10,p:10},{m:14,p:10},{m:18,p:10},{m:22,p:10},{m:26,p:10},{m:31,p:10}],bal:20},noInt:1,niRate:4.5},
+ rule:{lo:20,hi:30},
+ costs:[
+  it("L","법무·감정·등기 부대","pct",0.4,"land","m0",0),it("L","토지 중개보수","pct",0.9,"land","m0",1),it("L","공공기여 현금","lump",0,"none","pre",0),
+  it("I","인입공사비(전기·가스·수도·통신)","py",5,"gfa","cons",1),it("I","미술작품 설치","pct",0.5,"cons","end",1),it("I","건축설계","py",35,"gfa","pre",1),it("I","인테리어설계","py",0,"ctrx","pre",1),it("I","건축감리","py",25,"gfa","cons",1),it("I","CM","lump",0,"none","cons",1),it("I","개발자문·컨설팅","lump",3,"none","pre",1),it("I","철거비","lump",0,"none","pre",1),it("I","상품기획","lump",0,"none","pre",1),it("I","인테리어감리","py",0,"ctrx","cons",1),
+  it("S","측량·지질","py",2,"buy","pre",1),it("S","지구단위·교통영향평가","lump",1,"none","pre",1),it("S","환경영향평가","lump",3,"none","pre",1),it("S","지하안전영향평가","lump",2,"none","pre",1),it("S","감정평가","lump",1,"none","pre",1),it("S","기타 용역(사업성·분양성)","lump",5,"none","pre",1),
+  it("M","M/H 부지 임차","mon",5000,"none","pre",1,12),it("M","M/H 건축","lump",25,"none","pre",1),it("M","M/H 운영","mon",3000,"none","sale",1,12),it("M","광고·홍보","pct",1,"rev","sale",1),it("M","분양대행(주거)","pct",2,"revR","sale",1),it("M","분양대행(비주거)","pct",5,"revN","sale",1),it("M","분양보증 수수료","pct",0.5,"revR","sale",0),
+  it("T","도시가스 시설분담금","unit",9,"units","cons",0),it("T","상·하수도 원인자부담금","unit",150,"units","cons",0),it("T","개발부담금","lump",0,"none","end",0),it("T","기타 분담금","lump",10,"none","cons",0),
+  it("E","신탁수수료","pct",0.5,"rev","all",1),it("E","시행사 운영비","mon",1000,"none","all",1),it("E","민원처리비","pct",0.5,"rev","cons",0),it("E","일반관리비(입주관리 등)","pct",0.3,"rev","end",0),it("E","예비비","pct",0.5,"rev","cons",0)],
+ tax:{landAcq:4.6,heavy:0,landHeavy:9.4,bld:3.16,bond:0.1,pubR:70,fmv:70,propRes:0.2,propNon:0.4,school:0.8,schoolUnits:100,metroCap:4,metroBig:2,metroUnits:20,stdCost:2150000,holdM:null,compTax:0,corpRate:null,ov:{}},
+ fin:{eq:100,blAmt:850,blRate:9,blFee:2,pfLim:1800,pfRate:7,pfFee:2.5,pfOff:0,mzAmt:0,mzRate:12,cap:1}
+};
+const CORP=[[2,10],[200,20],[3000,22],[Infinity,25]],LOCAL=10;
+
+/* state */
+const KEY="feas-form-v1";
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.ov||!Array.isArray(S.prods))S=structuredClone(SAMPLE);
+function migrate(){const D=SAMPLE;for(const k of["ov","sch","land","tax","fin","rule"]){S[k]=Object.assign(structuredClone(D[k]),S[k]||{})}
+ S.tax.ov=S.tax.ov||{};S.sale=S.sale||structuredClone(D.sale);
+ for(const k of["R","N"]){const old=S.sale[k]||{},sc=S.sale[k]=Object.assign(structuredClone(D.sale[k]),old);if(!Array.isArray(old.inst)&&old.midN!==undefined){const n=Math.max(0,Math.round(+sc.midN||0)),m=+sc.mid||0;sc.inst=Array.from({length:n},(_,j)=>({m:Math.round(36*(j+1)/(n+1)),p:Math.round(m/n*100)/100}))}}
+ for(const c of S.costs)if(c.ov===undefined)c.ov=null;for(const p of S.prods)if(p.area===undefined)p.area=null}
+migrate();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const N_=x=>+x||0;
+const has=x=>x!==null&&x!==undefined&&x!==""&&isFinite(+x);
+const f1=x=>(isFinite(x)?(Math.round(x*10)/10):0).toLocaleString("ko-KR",{minimumFractionDigits:1,maximumFractionDigits:1});
+const f0=x=>Math.round(N_(x)).toLocaleString("ko-KR");
+const f2=x=>(Math.round(N_(x)*100)/100).toLocaleString("ko-KR",{maximumFractionDigits:2});
+const pc=x=>isFinite(x)?(Math.round(x*1000)/10).toFixed(1)+"%":"—";
+const won=x=>(x<0?"−":"")+f1(Math.abs(x))+"억";
+const get=p=>p.split(".").reduce((o,k)=>o?.[k],S);
+const set=(p,v)=>{const ks=p.split("."),last=ks.pop();ks.reduce((o,k)=>o[k]??={},S)[last]=v};
+const pyOf=m2=>N_(m2)/PY;
+
+/* ---------- engine ---------- */
+function durations(){const o=S.ov,c=S.sch,g=N_(o.gfaUp)+N_(o.gfaDown);
+ const t1=(0.6+0.02*Math.sqrt(N_(o.bArea))*N_(c.a)+1.1*N_(o.fDown))*N_(c.b);
+ const t2=0.6+0.02*Math.sqrt(g)+0.35*(N_(o.fDown)+N_(o.fUp)+0.3*N_(o.fRoof))*N_(c.c);
+ const t3=2+0.015*Math.sqrt(g)+N_(c.d);
+ return{t1,t2,t3,tot:(0.25+1.05*(t1+t2+t3)+N_(c.e))*N_(c.f)}}
+const curve=s=>String(s??"").split(/[\s,]+/).map(Number).filter(x=>isFinite(x)&&x>=0).map(x=>x/100);
+function corp(x){if(x<=0)return 0;let t=0,prev=0;for(const[b,r]of CORP){const top=Math.min(x,b);if(top>prev)t+=(top-prev)*r/100;prev=b;if(x<=b)break}return t*(1+LOCAL/100)}
+function irr(cf){const npv=r=>cf.reduce((a,v,i)=>a+v/Math.pow(1+r,i),0);let lo=-.9,hi=1;if(!(npv(lo)*npv(hi)<0))return NaN;for(let k=0;k<90;k++){const m=(lo+hi)/2;if(npv(lo)*npv(m)<=0)hi=m;else lo=m}return Math.pow(1+(lo+hi)/2,12)-1}
+
+function calc(o={}){
+ const pf=o.pf??1,cf=o.cf??1,rf=o.rf??1,ov=S.ov,tx=S.tax,fn=S.fin;
+ const du=durations();
+ const P=Math.max(0,Math.round(N_(S.sch.permitM))),C=Math.max(1,Math.round(S.sch.consAuto?Math.ceil(du.tot):N_(S.sch.consM))),Z=Math.max(0,Math.round(N_(S.sch.settleM)));
+ const tE=P+C,N=tE+Z,L=N+1,z=()=>new Array(L).fill(0);
+ const gfa=N_(ov.gfaUp)+N_(ov.gfaDown),useSite=N_(ov.siteBuy)-N_(ov.siteExcl);
+ const land=S.land.mode==="unit"?pyOf(ov.siteBuy)*N_(S.land.unit)/1e4:N_(S.land.total);
+ let sumCtr=0;
+ const pr=S.prods.map(p=>{const sup=N_(p.excl)+N_(p.com),ctr=sup+N_(p.oth)+N_(p.park),ctrT=ctr*N_(p.units);sumCtr+=ctrT;return{p,sup,ctr,ctrT}});
+ for(const r of pr){const p=r.p,g=GRP[p.grp]||GRP.et;r.g=g;r.cat=g.res?"R":"N";
+  const ba={"공급":r.sup,"계약":r.ctr,"전용":N_(p.excl)}[p.basis]??r.ctr;r.baPy=ba/PY;
+  r.gross=p.kind==="don"?0:p.basis==="세대당"?N_(p.units)*N_(p.price)*pf/1e4:N_(p.units)*ba/PY*N_(p.price)*pf/1e4;if(p.basis==="세대당")r.baPy=0;
+  r.landSh=sumCtr?land*r.ctrT/sumCtr:0;
+  r.taxable=p.kind!=="don"&&(g.h?N_(p.excl)>85:true);
+  r.vat=r.taxable?Math.max(0,r.gross-r.landSh)/11:0;r.sv=r.gross-r.vat;
+  r.carea=0;
+}
+ /* 공사비 적용면적: 직접 입력한 상품은 그 면적, 나머지는 남은 연면적을 계약면적 비중으로 */
+ const fixedA=pr.filter(r=>has(r.p.area)).reduce((a,r)=>a+N_(r.p.area),0),freeCtr=pr.filter(r=>!has(r.p.area)).reduce((a,r)=>a+r.ctrT,0),restA=Math.max(0,gfa-fixedA);
+ for(const r of pr){r.carea=has(r.p.area)?N_(r.p.area):freeCtr?restA*r.ctrT/freeCtr:0;r.cons=pyOf(r.carea)*N_(r.p.cost)*cf/1e4;
+  r.consVatNon=(r.g.h&&N_(r.p.excl)<=85)||r.taxable?0:r.cons*.1}
+ /* sales & collections */
+ const contracts={R:z(),N:z()},sold={R:0,N:0},col={R:z(),N:z()},sv={R:0,N:0},gr={R:0,N:0};
+ for(const r of pr){sv[r.cat]+=r.sv;gr[r.cat]+=r.gross}
+ let noInt=0;const noIntArr=z();
+ const tInst=[];
+ for(const k of["R","N"]){const sc=S.sale[k];let cum=0;const ts=Math.min(N,P+Math.round(N_(sc.off)));
+  curve(sc.curve).forEach((f,i)=>{let q=f*rf;if(cum+q>1)q=1-cum;if(q<=0)return;contracts[k][Math.min(N,ts+i)]+=q;cum+=q});sold[k]=cum;
+  const dep=N_(sc.dep)/100,bal=N_(sc.bal)/100,ins=(sc.inst||[]).map(x=>({t:Math.min(N,Math.max(0,P+Math.round(N_(x.m)))),f:N_(x.p)/100}));
+  contracts[k].forEach((q,m)=>{if(!q)return;col[k][m]+=sv[k]*q*dep;
+   for(const x of ins){const t=Math.max(x.t,m);col[k][Math.min(t,N)]+=sv[k]*q*x.f;
+    if(k==="R"&&S.sale.noInt){noInt+=gr[k]*q*x.f*N_(S.sale.niRate)/100*Math.max(0,tE-t)/12}}
+   col[k][Math.min(Math.max(tE,m),N)]+=sv[k]*q*bal;});}
+ noIntArr[tE]=noInt;
+ for(const r of pr)r.rev=r.sv*sold[r.cat];
+ const rev=pr.reduce((a,r)=>a+r.rev,0),revR=pr.filter(r=>r.cat==="R").reduce((a,r)=>a+r.rev,0),revN=rev-revR;
+ const consD=pr.reduce((a,r)=>a+r.cons,0);
+ const resUnits=pr.filter(r=>r.g.res&&r.p.kind!=="don").reduce((a,r)=>a+N_(r.p.units),0);
+ const apt=pr.filter(r=>r.g.h&&r.p.kind!=="don"),aptUnits=apt.reduce((a,r)=>a+N_(r.p.units),0),aptSup=apt.reduce((a,r)=>a+r.sup*N_(r.p.units),0),aptRev=apt.reduce((a,r)=>a+r.rev,0);
+ const ctrx=pr.reduce((a,r)=>a+(r.ctr-N_(r.p.park))*N_(r.p.units),0);
+ const B={none:0,buy:pyOf(ov.siteBuy),gfa:pyOf(gfa),gup:pyOf(ov.gfaUp),gdn:pyOf(ov.gfaDown),ctrx:pyOf(ctrx),rev,revR,revN,land,cons:consD,units:resUnits};
+ const items=S.costs.map(c=>{let a=0;const v=N_(c.v);
+  if(c.m==="py")a=v*(B[c.base]||0)/1e4;else if(c.m==="pct")a=v/100*(B[c.base]||0);else if(c.m==="lump")a=v;else if(c.m==="mon")a=v*(N_(c.n)||N)/1e4;else if(c.m==="unit")a=v*resUnits/1e4;
+  return{c,auto:a,a:has(c.ov)?+c.ov:a,over:has(c.ov)}});
+ const sumCat=k=>items.filter(x=>x.c.cat===k).reduce((a,x)=>a+x.a,0);
+ const indirect=sumCat("I");
+ /* statutory */
+ const TO=tx.ov||{},ovr=(k,v)=>has(TO[k])?+TO[k]:v;
+ const landTax=ovr("landTax",land*(tx.heavy?N_(tx.landHeavy):N_(tx.landAcq))/100),bondL=has(TO.bond)?0:land*N_(tx.bond)/100;
+ const bldBase=consD+indirect,bldTax=ovr("bldTax",bldBase*N_(tx.bld)/100),bondB=has(TO.bond)?+TO.bond:bldBase*N_(tx.bond)/100;
+ const holdM=has(tx.holdM)?N_(tx.holdM):tE,compTax=N_(tx.compTax);
+ const aptShare=rev?aptRev/rev:0,propRate=aptShare*N_(tx.propRes)+(1-aptShare)*N_(tx.propNon);
+ const propTax=ovr("propTax",land*N_(tx.pubR)/100*N_(tx.fmv)/100*propRate/100*holdM/12);
+ const schoolOn=aptUnits>=N_(tx.schoolUnits),school=ovr("school",schoolOn?aptRev*N_(tx.school)/100:0);
+ const mr=ov.region==="cap"?N_(tx.metroCap):ov.region==="big"?N_(tx.metroBig):0;
+ const metroOn=aptUnits>=N_(tx.metroUnits)&&mr>0&&aptUnits>0,metro=ovr("metro",metroOn?N_(tx.stdCost)*mr/100*aptSup/1e8:0);
+ const taxRev=pr.filter(r=>r.taxable).reduce((a,r)=>a+r.rev,0),dShare=rev?taxRev/rev:0;
+ const vatNon0=items.filter(x=>x.c.vat).reduce((a,x)=>a+x.a,0)*.1*(1-dShare)+pr.reduce((a,r)=>a+r.consVatNon,0),vatNon=ovr("vatNon",vatNon0);
+ /* timing */
+ const W={m0:z(),pre:z(),cons:z(),end:z(),all:z(),sale:z(),rev:z(),start:z()};
+ W.m0[0]=1;if(P>0)for(let i=0;i<P;i++)W.pre[i]=1/P;else W.pre[0]=1;
+ for(let i=0;i<C;i++)W.cons[P+i]=(Math.cos(Math.PI*i/C)-Math.cos(Math.PI*(i+1)/C))/2;
+ W.end[tE]=1;W.start[Math.min(P,N)]=1;const nAll=Math.max(1,N);for(let i=0;i<nAll;i++)W.all[i]=1/nAll;
+ const gTot=gr.R+gr.N||1;let ws=0,wr=0;for(let t=0;t<L;t++){W.sale[t]=(contracts.R[t]*gr.R+contracts.N[t]*gr.N)/gTot;ws+=W.sale[t];W.rev[t]=col.R[t]+col.N[t];wr+=W.rev[t]}
+ if(ws>0)W.sale=W.sale.map(x=>x/ws);else W.sale=W.end.slice();
+ if(wr>0)W.rev=W.rev.map(x=>x/wr);else W.rev=W.end.slice();
+ const add=(arr,a,w)=>{for(let t=0;t<L;t++)arr[t]+=a*w[t]};
+ const oLand=z(),oCons=z(),oOther=z(),oTax=z(),inR=z();
+ for(let t=0;t<L;t++)inR[t]=col.R[t]+col.N[t];
+ add(oLand,land+landTax+bondL,W.m0);
+ add(oCons,consD,W.cons);
+ for(const x of items){const w=W[x.c.t]||W.all;if(x.c.cat==="L")add(oLand,x.a,w);else if(x.c.cat==="T")add(oTax,x.a,w);else add(oOther,x.a,w)}
+ add(oTax,bldTax+bondB,W.end);add(oTax,propTax+compTax,W.all);add(oTax,school,W.sale);add(oTax,metro,W.start);add(oTax,vatNon,W.all);
+ add(oOther,noInt,W.end);
+ const u=z();for(let t=0;t<L;t++)u[t]=inR[t]-oLand[t]-oCons[t]-oOther[t]-oTax[t];
+ /* financing */
+ const E=N_(fn.eq),lim=N_(fn.pfLim),rB=N_(fn.blRate)/100,rP=N_(fn.pfRate)/100,rM=N_(fn.mzRate)/100,tPF=Math.min(N,P+Math.max(0,Math.round(N_(fn.pfOff))));
+ let bl=0,pfb=0,mz=N_(fn.mzAmt),cash=0,intB=0,intP=0,intM=0,fees=0;cash+=mz;const Ib=z(),Ip=z(),Fe=z(),BL=z(),PF=z(),CA=z(),EX=z(),EQ=z();
+ cash+=E;EQ[0]-=E;bl=N_(fn.blAmt);cash+=bl;Fe[0]+=bl*N_(fn.blFee)/100;
+ for(let t=0;t<L;t++){
+  if(t>0){const ib=bl*rB/12,ip=pfb*rP/12,im=mz*rM/12;intB+=ib;intP+=ip;intM+=im;Ib[t]=ib+im;Ip[t]=ip;if(fn.cap){bl+=ib;pfb+=ip;mz+=im}else cash-=ib+ip+im}
+  cash+=u[t];
+  if(t===tPF&&lim>0){Fe[t]+=lim*N_(fn.pfFee)/100;const take=Math.min(bl,Math.max(0,lim-pfb));pfb+=take;bl-=take}
+  cash-=Fe[t];
+  if(cash<0&&t>=tPF&&lim>0){const d=Math.min(-cash,Math.max(0,lim-pfb));pfb+=d;cash+=d}
+  if(cash<0){EX[t]+=-cash;EQ[t]+=cash;cash=0}
+  if(t>=tPF&&cash>0){let r=Math.min(cash,pfb);pfb-=r;cash-=r;r=Math.min(cash,bl);bl-=r;cash-=r}
+  if(t===N){cash-=bl+pfb+mz;bl=0;pfb=0;mz=0;if(cash<0){EX[t]+=-cash;EQ[t]+=cash;cash=0}}
+  BL[t]=bl;PF[t]=pfb;CA[t]=cash;}
+ fees=Fe.reduce((a,b)=>a+b,0);
+ const interest=intB+intP+intM;
+ const landAll=land+landTax+bondL+sumCat("L");
+ const statTax=bldTax+bondB+propTax+compTax+school+metro;
+ const total=landAll+consD+indirect+sumCat("S")+sumCat("M")+sumCat("T")+sumCat("E")+statTax+vatNon+noInt+interest+fees;
+ const pre=rev-total,ctax=ovr("ctax",has(tx.corpRate)?Math.max(0,pre)*N_(tx.corpRate)/100:corp(pre)),post=pre-ctax;
+ EQ[N]+=cash-ctax;
+ const peak=PF.reduce((m,v,i)=>v+BL[i]>m.v?{v:v+BL[i],t:i}:m,{v:0,t:0});
+ return{P,C,Z,tE,N,L,du,gfa,useSite,land,landTax,bondL,landAll,pr,sumCtr,contracts,sold,col,inR,rev,revR,revN,consD,resUnits,aptUnits,aptSup,aptRev,B,items,sumCat,indirect,bldBase,bldTax,bondB,propRate,propTax,compTax,holdM,tPF,intM,schoolOn,school,mr,metroOn,metro,dShare,vatNon,noInt,oLand,oCons,oOther,oTax,u,Ib,Ip,Fe,BL,PF,CA,EX,EQ,intB,intP,interest,fees,statTax,total,pre,ctax,post,ros:rev?pre/rev:NaN,E,extra:EX.reduce((a,b)=>a+b,0),pIrr:irr(u),eIrr:irr(EQ),peak,vatOut:pr.reduce((a,r)=>a+r.vat*sold[r.cat],0),gross:pr.reduce((a,r)=>a+r.gross*sold[r.cat],0)};
+}
+function solve(fn,a,b){let fa=fn(a),fb=fn(b);if(!(fa*fb<=0))return NaN;for(let k=0;k<50;k++){const m=(a+b)/2,fm=fn(m);if(fa*fm<=0){b=m}else{a=m;fa=fm}}return(a+b)/2}
+
+/* ---------- form builders ---------- */
+const id=p=>"f_"+p.replace(/\./g,"_");
+const num=(p,l,u,st=1)=>`<div class="row"><label for="${id(p)}">${l}</label><input id="${id(p)}" data-p="${p}" type="number" inputmode="decimal" step="${st}" value="${esc(get(p))}"><span class="u">${u}</span></div>`;
+const txt=(p,l)=>`<div class="row t"><label for="${id(p)}">${l}</label><input id="${id(p)}" data-p="${p}" type="text" value="${esc(get(p))}"></div>`;
+const numN=(p,l,u,st=1)=>`<div class="row"><label for="${id(p)}">${l}</label><input id="${id(p)}" data-p="${p}" data-n="1" type="number" inputmode="decimal" step="${st}" placeholder="자동" value="${has(get(p))?esc(get(p)):""}"><span class="u">${u}</span></div>`;
+const sel=(p,l,opts)=>`<div class="row t"><label for="${id(p)}">${l}</label><select id="${id(p)}" data-p="${p}" data-s="1">${opts.map(([v,n])=>`<option value="${esc(v)}"${String(get(p))===String(v)?" selected":""}>${esc(n)}</option>`).join("")}</select></div>`;
+const chk=(p,l)=>`<div class="row t"><label for="${id(p)}">${l}</label><input id="${id(p)}" data-p="${p}" type="checkbox"${get(p)?" checked":""}></div>`;
+const out=(k,cls="d")=>`<p class="${cls}" data-o="${k}"></p>`;
+
+function buildOverview(){
+ $("ovA").innerHTML=`<fieldset><legend>건축개요</legend>${txt("ov.name","사업명")}${txt("ov.addr","대지위치 (지번: 시 구 동 번지)")}${txt("ov.use","주용도")}${sel("ov.zone","용도지역",ZONES.map(z=>[z,z]))}${txt("ov.district","지역지구·특이사항")}${sel("ov.region","광역교통 권역",[["cap","수도권"],["big","지방 대도시권"],["etc","그 밖의 지역"]])}${sel("ov.struct","구조",[["철근콘크리트구조(RC)","철근콘크리트구조(RC)"],["철골구조(S)","철골구조(S)"],["철골철근콘크리트구조(SRC)","철골철근콘크리트구조(SRC)"]])}</fieldset>
+ <fieldset><legend>대지</legend>${num("ov.siteBuy","매입면적","㎡",.1)}${num("ov.siteExcl","제외면적(도로·공원 등)","㎡",.1)}${out("ov-site")}</fieldset>`;
+ $("ovB").innerHTML=`<fieldset><legend>규모</legend>${num("ov.fUp","지상 층수","층")}${num("ov.fDown","지하 층수","층")}${num("ov.fRoof","옥탑 층수","층")}${num("ov.height","최고 높이","m",.1)}${num("ov.bArea","건축면적","㎡",.1)}${num("ov.gfaUp","지상 연면적","㎡",.1)}${num("ov.gfaDown","지하 연면적","㎡",.1)}${num("ov.bcrMax","건폐율 한도","%",.1)}${num("ov.farMax","용적률 한도","%",.1)}${out("ov-scale")}</fieldset>
+ <fieldset><legend>사업 일정·공기</legend><div class="row t"><label for="f_sch_start">사업 시작월(토지계약)</label><input id="f_sch_start" data-p="sch.start" type="month" value="${esc(S.sch.start)}"></div>${num("sch.permitM","인허가 기간(착공 전)","개월")}${chk("sch.consAuto","공사기간 공기 산식으로 계산")}${S.sch.consAuto?`${num("sch.a","a 말뚝(없음 .9·기성 1.0·제자리 1.1·특수 1.3~1.5)","계수",.1)}${num("sch.b","b 토질(양호 .9·보통 1.0·불량 1.1)","계수",.1)}${num("sch.c","c 구조(RC 1.1·철골 .9)","계수",.1)}${num("sch.d","d 용도(공장 .8·주거·업무 1.0·병원·호텔 1.2)","개월",.1)}${num("sch.e","e 연장 개월","개월",.5)}${num("sch.f","f 여건(양호 .9·보통 1.0·불량 1.1)","계수",.1)}`:num("sch.consM","공사기간","개월")}${num("sch.settleM","준공 후 정산 기간","개월")}${out("ov-sch")}</fieldset>`;
+}
+function buildProducts(){
+ $("rule").innerHTML=`<fieldset><legend>분양가 허용 범위 (시세 기준)</legend>${num("rule.lo","시세 하한에서 아래로","%",1)}${num("rule.hi","시세 상한에서 위로","%",1)}</fieldset>`;
+ $("prods").innerHTML=S.prods.map((p,i)=>`<div class="card"><div class="hd"><select aria-label="구분" data-p="prods.${i}.kind" data-s="1">${Object.entries(KIND).map(([k,n])=>`<option value="${k}"${p.kind===k?" selected":""}>${n}</option>`).join("")}</select><select aria-label="용도" data-p="prods.${i}.grp" data-s="1">${Object.entries(GRP).map(([k,g])=>`<option value="${k}"${p.grp===k?" selected":""}>${g.n}</option>`).join("")}</select><input aria-label="타입명" data-p="prods.${i}.name" value="${esc(p.name)}"><button type="button" class="x" data-del="prods.${i}" aria-label="상품 삭제">×</button></div>
+ <div class="fl">${[["units","세대(실)수"],["excl","전용 ㎡"],["com","공용 ㎡"],["oth","기타공용 ㎡"],["park","주차장 ㎡"]].map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" step="0.01" data-p="prods.${i}.${k}" value="${esc(p[k])}"></label>`).join("")}
+ ${p.kind!=="don"?`<label>분양가 기준<select data-p="prods.${i}.basis" data-s="1">${["계약","공급","전용","세대당"].map(b=>`<option${p.basis===b?" selected":""}>${b}</option>`).join("")}</select></label>${(u=>[["lo","시세 하한 "+u],["hi","시세 상한 "+u],["price","분양가 "+u]])(p.basis==="세대당"?"만원/세대":"만원/평").map(([k,l])=>`<label>${l}<input type="number" inputmode="decimal" step="10" data-p="prods.${i}.${k}" value="${esc(p[k])}"></label>`).join("")}`:""}
+ <label>공사비 만원/평<input type="number" inputmode="decimal" step="5" data-p="prods.${i}.cost" value="${esc(p.cost)}"></label><label>공사비 적용면적 ㎡<input type="number" inputmode="decimal" step="0.01" data-p="prods.${i}.area" data-n="1" placeholder="자동(연면적 배분)" value="${has(p.area)?esc(p.area):""}"></label></div>
+ ${out("prod-"+i)}${p.kind!=="don"?`<div class="rl" data-r="${i}"></div><input type="range" aria-label="${esc(p.name)} 분양가" data-p="prods.${i}.price" data-rng="${i}">`:""}</div>`).join("");
+}
+function saleBox(k,t){const b=`sale.${k}`;return`<fieldset><legend>${t}</legend>${num(b+".off","분양 개시(착공 후)","개월")}<div class="row t"><label for="${id(b+".curve")}">월별 분양률(%, 쉼표)</label><input id="${id(b+".curve")}" data-p="${b}.curve" type="text" value="${esc(get(b+".curve"))}"></div>${num(b+".dep","계약금","%")}<div class="row t ins"><label>중도금 (착공 후 월 · 비율, 회차별 직접 입력)</label><div class="inst">${get(b+".inst").map((x,j)=>`<span><input aria-label="${j+1}회 착공 후 월" type="number" step="1" data-p="${b}.inst.${j}.m" value="${esc(x.m)}"><i>월</i><input aria-label="${j+1}회 비율" type="number" step="0.01" data-p="${b}.inst.${j}.p" value="${esc(x.p)}"><i>%</i><button type="button" class="x" data-del="${b}.inst.${j}" aria-label="${j+1}회 삭제">×</button></span>`).join("")}<button type="button" class="sm" data-inst="${k}">회차 추가</button></div></div>${num(b+".bal","잔금","%")}${k==="R"?chk("sale.noInt","중도금 무이자(시행사 이자 부담)")+num("sale.niRate","중도금 대출 금리","%",.1):""}${out("sale-"+k)}</fieldset>`}
+function buildSales(){$("saleR").innerHTML=saleBox("R","주거 (공동주택·오피스텔)");$("saleN").innerHTML=saleBox("N","비주거 (근생·업무 등)")}
+function buildCosts(){
+ $("landBox").innerHTML=`<fieldset><legend>토지비 (직접 입력)</legend>${sel("land.mode","입력 방식",[["unit","매입면적 평당 단가"],["total","총액"]])}${S.land.mode==="unit"?num("land.unit","평당 매입가(매입면적 기준)","만원/평",10):num("land.total","토지 매입 총액","억원",1)}${out("land")}</fieldset>`;
+ $("consBox").innerHTML=`<fieldset><legend>직접공사비 (상품 탭에서 계산)</legend>${out("cons")}<p class="d">상품별 공사비 단가는 공사비 전제표 기준값(2026년 4분기, 연면적 기준, 부가세 별도)에서 시작합니다: 공동주택 740, 오피스텔 760, 근생 720, 업무 960, 지산 620, 숙박 850만원/평. 초고층·하이엔드는 고값을 쓰세요.</p></fieldset>`;
+ const rows=[];
+ for(const[ck,cn]of Object.entries(CAT)){
+  rows.push(`<tr class="grp"><td colspan="8">${cn}</td><td class="n" data-o="cat-${ck}"></td><td></td><td><button type="button" class="sm" data-add="${ck}">추가</button></td></tr>`);
+  S.costs.forEach((c,i)=>{if(c.cat!==ck)return;rows.push(`<tr><td><input aria-label="항목명" data-p="costs.${i}.name" value="${esc(c.name)}"></td>
+   <td><select aria-label="방식" data-p="costs.${i}.m" data-s="1">${Object.entries(MET).map(([k,n])=>`<option value="${k}"${c.m===k?" selected":""}>${n}</option>`).join("")}</select></td>
+   <td><input aria-label="값" type="number" inputmode="decimal" step="0.1" data-p="costs.${i}.v" value="${esc(c.v)}"></td>
+   <td>${c.m==="py"||c.m==="pct"?`<select aria-label="기준" data-p="costs.${i}.base" data-s="1">${Object.entries(BASE).filter(([k])=>c.m==="py"?["buy","gfa","gup","gdn","ctrx"].includes(k):["rev","revR","revN","land","cons"].includes(k)).map(([k,n])=>`<option value="${k}"${c.base===k?" selected":""}>${n}</option>`).join("")}</select>`:c.m==="mon"?`<input aria-label="개월(0=전 기간)" type="number" step="1" data-p="costs.${i}.n" value="${esc(c.n)}" title="개월, 0이면 전 기간">`:`<span class="u">${c.m==="unit"?"주거 세대(실)":"—"}</span>`}</td>
+   <td><select aria-label="시점" data-p="costs.${i}.t" data-s="1">${Object.entries(TIM).map(([k,n])=>`<option value="${k}"${c.t===k?" selected":""}>${n}</option>`).join("")}</select></td>
+   <td><select aria-label="이동" data-p="costs.${i}.cat" data-s="1">${Object.entries(CAT).map(([k,n])=>`<option value="${k}"${c.cat===k?" selected":""}>${n}</option>`).join("")}</select></td>
+   <td style="text-align:center"><input type="checkbox" aria-label="부가세 대상" data-p="costs.${i}.vat"${c.vat?" checked":""}></td><td class="src" data-o="basis-${i}"></td>
+   <td class="n" data-o="item-${i}"></td><td><input aria-label="직접 금액(억)" type="number" inputmode="decimal" step="0.1" data-p="costs.${i}.ov" data-n="1" placeholder="—" value="${has(c.ov)?esc(c.ov):""}"></td><td><button type="button" class="x" data-del="costs.${i}" aria-label="항목 삭제">×</button></td></tr>`)});}
+ $("costT").innerHTML=`<thead><tr><th>항목</th><th>방식</th><th class="n">값</th><th>기준·개월</th><th>시점</th><th>분류</th><th>VAT</th><th>산식</th><th class="n">억원</th><th>직접 금액(억)</th><th></th></tr></thead><tbody>${rows.join("")}</tbody>`;
+}
+function buildTaxes(){
+ $("taxA").innerHTML=`<fieldset><legend>세율·기준 (고칠 수 있음)</legend>${num("tax.landAcq","토지 취득세 합계","%",.01)}${chk("tax.heavy","대도시 중과 적용(과밀억제권역 5년 미만 법인 등)")}${num("tax.landHeavy","중과 시 세율","%",.1)}${num("tax.bld","보존등기 취득세 합계","%",.01)}${num("tax.bond","국민주택채권 할인 비용","%",.01)}${num("tax.pubR","공시지가/매입가","%",1)}${num("tax.fmv","공정시장가액비율","%",1)}${num("tax.propRes","재산세 주택건설용지(분리과세)","%",.01)}${num("tax.propNon","재산세 비주택 실효세율","%",.01)}${num("tax.school","학교용지부담금","%",.1)}${num("tax.schoolUnits","학교용지 대상 세대 하한","세대")}${num("tax.metroCap","광역교통 부과율 수도권","%",.1)}${num("tax.metroBig","광역교통 부과율 지방","%",.1)}${num("tax.metroUnits","광역교통 대상 세대 하한","세대")}${num("tax.stdCost","광역교통 표준건축비(고시 확인)","원/㎡",1000)}${numN("tax.holdM","재산세 보유 기간(비우면 착공~준공)","개월")}${num("tax.compTax","종합부동산세 등 기타 보유세","억원",.1)}${numN("tax.corpRate","법인세 단일 실효세율(비우면 누진)","%",.1)}</fieldset>`;
+}
+function buildFinance(){
+ $("finA").innerHTML=`<fieldset><legend>자금 조달</legend>${num("fin.eq","자기자본(Equity)","억원",1)}${num("fin.blAmt","브릿지론 금액","억원",1)}${num("fin.blRate","브릿지론 금리(올인)","%",.1)}${num("fin.blFee","브릿지론 수수료","%",.1)}${num("fin.pfLim","PF 한도","억원",1)}${num("fin.pfRate","PF 금리(올인)","%",.1)}${num("fin.pfFee","PF 취급수수료(한도 대비)","%",.1)}${num("fin.pfOff","PF 실행 시점(착공 후)","개월",1)}${num("fin.mzAmt","후순위·메자닌 대출(사업 시작 시)","억원",1)}${num("fin.mzRate","후순위 금리","%",.1)}${chk("fin.cap","이자 유보(대출 잔액에 가산)")}</fieldset>`;
+ $("finB").innerHTML=`<fieldset><legend>조달 결과</legend><div data-o="finout"></div></fieldset>`;
+}
+const BUILD={overview:buildOverview,products:buildProducts,sales:buildSales,costs:buildCosts,taxes:buildTaxes,finance:buildFinance};
+const TABS=[["overview","1 개요·면적"],["products","2 상품·분양가"],["sales","3 분양 일정"],["costs","4 사업비"],["taxes","5 세금"],["finance","6 금융"],["result","7 수지·판단"],["cashflow","8 현금흐름"],["data","9 저장"]];
+$("tabs").innerHTML=TABS.map(([k,n])=>`<a href="#${k}" data-t="${k}">${n}</a>`).join("");
+let cur="overview";
+function show(){const h=location.hash.slice(1);cur=TABS.some(t=>t[0]===h)?h:"overview";
+ for(const s of document.querySelectorAll("section[data-tab]"))s.classList.toggle("on",s.dataset.tab===cur);
+ for(const a of document.querySelectorAll("#tabs a"))a.toggleAttribute("aria-current",a.dataset.t===cur),a.dataset.t===cur&&a.setAttribute("aria-current","page");
+ BUILD[cur]?.();if(cur==="data")$("json").value=JSON.stringify(S,null,1);render()}
+addEventListener("hashchange",show);
+
+/* ---------- events ---------- */
+let raf=0;const later=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(render)};
+document.addEventListener("input",e=>{const t=e.target,p=t.dataset?.p;if(!p)return;
+ let v=t.type==="checkbox"?(t.checked?1:0):t.type==="number"||t.type==="range"?(t.value===""?(t.dataset.n?null:0):parseFloat(t.value)):t.value;
+ set(p,v);save();
+ if(t.type==="range"){const n=document.querySelector(`input[type=number][data-p="${p}"]`);if(n)n.value=v}
+ else if(t.type==="number"&&/prods\.\d+\.price/.test(p)){const r=document.querySelector(`input[type=range][data-p="${p}"]`);if(r)r.value=v}
+ if(t.dataset.s||t.type==="checkbox"){BUILD[cur]?.()}
+ later()});
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.inst){const a=S.sale[b.dataset.inst].inst,l=a[a.length-1];a.push({m:l?N_(l.m)+4:6,p:0});save();buildSales();render();return}
+ if(b.dataset.del){const ks=b.dataset.del.split("."),i=+ks.pop();get(ks.join(".")).splice(i,1);save();BUILD[cur]?.();render()}
+ else if(b.dataset.add){S.costs.push(it(b.dataset.add,"새 항목","lump",0,"none","cons",0));S.costs.sort((x,y)=>Object.keys(CAT).indexOf(x.cat)-Object.keys(CAT).indexOf(y.cat));save();buildCosts();render()}
+ else if(b.id==="addProd"){S.prods.push({grp:"ot",kind:"sale",name:"새 타입",units:0,excl:0,com:0,oth:0,park:0,basis:"계약",lo:0,hi:0,price:0,cost:GRP.ot.c});save();buildProducts();render()}
+});
+$("copyJ").addEventListener("click",async()=>{const t=JSON.stringify(S);$("json").value=JSON.stringify(S,null,1);try{await navigator.clipboard.writeText(t);$("jsonMsg").textContent="복사했습니다."}catch(e){$("jsonMsg").textContent="자동 복사가 막혔습니다. 위 칸의 내용을 직접 복사하세요."}});
+$("loadJ").addEventListener("click",()=>{try{const o=JSON.parse($("json").value);if(!o.ov||!Array.isArray(o.prods)||!Array.isArray(o.costs))throw 0;S=o;save();$("jsonMsg").textContent="불러왔습니다.";render()}catch(e){$("jsonMsg").textContent="형식이 맞지 않습니다. 이 양식에서 복사한 JSON인지 확인하세요."}});
+$("sample").addEventListener("click",()=>{S=structuredClone(SAMPLE);save();$("json").value=JSON.stringify(S,null,1);$("jsonMsg").textContent="예시값으로 되돌렸습니다.";render()});
+$("blank").addEventListener("click",()=>{const k=structuredClone(SAMPLE);
+ for(const x of["name","addr","district"])k.ov[x]="";for(const x of["siteBuy","siteExcl","fUp","fDown","fRoof","bArea","gfaUp","gfaDown"])k.ov[x]=0;
+ k.prods=[{grp:"apt",kind:"sale",name:"타입 1",units:0,excl:0,com:0,oth:0,park:0,basis:"공급",lo:0,hi:0,price:0,cost:GRP.apt.c}];
+ k.land={mode:"unit",unit:0,total:0};k.fin={eq:0,blAmt:0,blRate:9,blFee:2,pfLim:0,pfRate:7,pfFee:2.5,cap:1};
+ for(const c of k.costs)if(c.m==="lump")c.v=0;
+ S=k;save();$("json").value=JSON.stringify(S,null,1);$("jsonMsg").textContent="빈 양식입니다. 사업비 요율·세율은 일반 기준값으로 남겨 두었습니다.";render()});
+
+/* ---------- outputs ---------- */
+const O=(k,html)=>{for(const el of document.querySelectorAll(`[data-o="${k}"]`))el.innerHTML=html};
+const SEG=[["토지",m=>m.landAll,90],["공사",m=>m.consD+m.indirect,64],["용역·판관",m=>m.sumCat("S")+m.sumCat("M"),44],["세금·분담금",m=>m.statTax+m.sumCat("T")+m.vatNon,30],["기타",m=>m.sumCat("E")+m.noInt,20],["금융",m=>m.interest+m.fees,12]];
+const col=p=>`color-mix(in srgb,var(--ink) ${p}%,var(--bg))`;
+function monthLabel(t){const[y,mo]=String(S.sch.start||"2027-01").split("-").map(Number);const d=new Date(y||2027,(mo||1)-1+t,1);return`${String(d.getFullYear()).slice(2)}.${String(d.getMonth()+1).padStart(2,"0")}`}
+function checks(m){const c=[],ov=S.ov;
+ const bcr=m.useSite?N_(ov.bArea)/m.useSite:0,far=m.useSite?N_(ov.gfaUp)/m.useSite:0;
+ if(m.useSite<=0)c.push(["w","대지 실사용면적이 0 이하입니다."]);
+ if(N_(ov.bcrMax)&&bcr*100>N_(ov.bcrMax))c.push(["w",`건폐율 ${pc(bcr)}가 한도 ${ov.bcrMax}%를 넘습니다.`]);else c.push(["o",`건폐율 ${pc(bcr)} (한도 ${ov.bcrMax||"—"}%)`]);
+ if(N_(ov.farMax)&&far*100>N_(ov.farMax))c.push(["w",`용적률(지상연면적 기준) ${pc(far)}가 한도 ${ov.farMax}%를 넘습니다.`]);else c.push(["o",`용적률(지상연면적 기준) ${pc(far)} (한도 ${ov.farMax||"—"}%)`]);
+ const dif=m.gfa?(m.sumCtr-m.gfa)/m.gfa:0;
+ c.push([Math.abs(dif)>.03?"w":"o",`상품 계약면적 합계 ${f0(m.sumCtr)}㎡ vs 연면적 ${f0(m.gfa)}㎡ (${dif>=0?"+":""}${pc(dif)}). 공사비는 연면적 기준으로 나눕니다.`]);
+ {const fa=m.pr.filter(r=>has(r.p.area)).reduce((a,r)=>a+N_(r.p.area),0);if(fa>m.gfa+.01)c.push(["w",`직접 입력한 공사비 적용면적 합계 ${f0(fa)}㎡가 연면적 ${f0(m.gfa)}㎡보다 큽니다.`])}
+ m.pr.forEach(r=>{const p=r.p;if(p.kind==="don")return;if(N_(p.lo)>0&&N_(p.hi)>0){const a=p.lo*(1-N_(S.rule.lo)/100),b=p.hi*(1+N_(S.rule.hi)/100);if(p.price<a||p.price>b)c.push(["w",`${p.name} 분양가 ${f0(p.price)}가 허용 범위 ${f0(a)}~${f0(b)} 밖입니다.`])}else c.push(["i",`${p.name}: 시세 하한·상한이 비어 있어 분양가 범위를 검증하지 못했습니다.`])});
+ for(const[k,n]of[["R","주거"],["N","비주거"]]){const sc=S.sale[k],s=N_(sc.dep)+(sc.inst||[]).reduce((a,x)=>a+N_(x.p),0)+N_(sc.bal),has=m.pr.some(r=>r.cat===k&&r.p.kind!=="don");if(!has)continue;
+  if(Math.abs(s-100)>.01)c.push(["w",`${n} 계약금·중도금·잔금 합계가 ${f1(s)}%입니다.`]);
+  if(m.sold[k]<.999)c.push(["i",`${n} 분양률 합계 ${pc(m.sold[k])}, 미분양 ${pc(1-m.sold[k])}은 매출에서 빠집니다.`])}
+ if(m.extra>0)c.push(["w",`PF 한도가 부족해 추가 자기자본 ${f1(m.extra)}억원이 필요합니다(첫 부족 ${monthLabel(m.EX.findIndex(x=>x>0))}).`]);else c.push(["o","PF 한도 안에서 자금이 맞춰집니다."]);
+ if(S.sch.consAuto)c.push(["i",`공사기간은 공기 산식으로 ${f1(m.du.tot)}개월 → ${m.C}개월을 적용했습니다.`]);
+ if(m.pr.some(r=>r.g===GRP.ot))c.push(["i","오피스텔은 면적과 관계없이 건물분 부가세가 과세됩니다(국민주택 면세 대상 아님)."]);
+ c.push(["i",m.schoolOn?`학교용지부담금 대상(공동주택 ${f0(m.aptUnits)}세대).`:"학교용지부담금 대상 아님(공동주택 100세대 미만 또는 없음)."]);
+ c.push(["i",m.metroOn?`광역교통시설부담금 대상(부과율 ${m.mr}%).`:"광역교통시설부담금 대상 아님(대도시권 주택건설사업만)."]);
+ return c}
+
+function render(){
+ const m=calc();
+ /* KPI */
+ const warn=checks(m).filter(x=>x[0]==="w").length;
+ $("kpi").innerHTML=[["세전 이익",won(m.pre)],["매출이익률",pc(m.ros)],["세후 이익",won(m.post)],["사업 IRR",pc(m.pIrr)],["자기자본 IRR",pc(m.eIrr),"hide"],["최대 대출",f0(m.peak.v)+"억","hide"],["검증 경고",`<a href="#result">${warn}건</a>`]].map(([a,b,c])=>`<div class="${c||""}"><b style="${a.includes("이익")&&m.pre<0?"color:var(--neg)":""}">${b}</b><span>${a}</span></div>`).join("");
+ document.documentElement.style.setProperty("--kh",$("kpiBar").offsetHeight+"px");
+ const ov=S.ov;
+ /* overview */
+ O("ov-site",`실사용면적 <b>${f2(m.useSite)}㎡ (${f2(pyOf(m.useSite))}평)</b> · 매입 ${f2(pyOf(ov.siteBuy))}평 · 제외 ${f2(pyOf(ov.siteExcl))}평`);
+ O("ov-scale",`연면적 <b>${f2(m.gfa)}㎡ (${f2(pyOf(m.gfa))}평)</b> = 지상 ${f2(pyOf(ov.gfaUp))}평 + 지하 ${f2(pyOf(ov.gfaDown))}평 · 건축면적 ${f2(pyOf(ov.bArea))}평 · 건폐율 <b>${pc(m.useSite?ov.bArea/m.useSite:0)}</b> · 용적률 <b>${pc(m.useSite?ov.gfaUp/m.useSite:0)}</b>`);
+ O("ov-sch",`토공사 ${f1(m.du.t1)} + 골조 ${f1(m.du.t2)} + 마감 ${f1(m.du.t3)}개월 → 산식 공기 <b>${f1(m.du.tot)}개월</b>. 적용: 인허가 ${m.P} + 공사 ${m.C} + 정산 ${m.Z} = <b>${m.N}개월</b> (착공 ${monthLabel(m.P)}, 준공 ${monthLabel(m.tE)}, 종료 ${monthLabel(m.N)})`);
+ /* products */
+ m.pr.forEach((r,i)=>{const p=r.p;
+  O("prod-"+i,`공급 ${f2(r.sup)}㎡(${f2(r.sup/PY)}평) · 계약 ${f2(r.ctr)}㎡(${f2(r.ctr/PY)}평) · 전용률 ${pc(r.sup?p.excl/r.sup:0)}/${pc(r.ctr?p.excl/r.ctr:0)} · ${p.kind==="don"?"매출 없음":`분양가 총액 <b>${f1(r.gross)}억</b> (세대당 ${f1(p.units?r.gross/p.units*1e4:0)}만원) · ${r.taxable?`과세, 건물분 부가세 ${f1(r.vat)}억`:"부가세 면세"}`} · 공사비 <b>${f1(r.cons)}억</b> (적용면적 ${f0(r.carea)}㎡${has(p.area)?" 직접 입력":""})`);
+  const rl=document.querySelector(`[data-r="${i}"]`),rg=document.querySelector(`[data-rng="${i}"]`);
+  if(rl&&rg){const lo=N_(p.lo),hi=N_(p.hi);if(lo>0&&hi>=lo){const a=Math.round(lo*(1-N_(S.rule.lo)/100)/10)*10,b=Math.round(hi*(1+N_(S.rule.hi)/100)/10)*10,ps=v=>((v-a)/(b-a||1)*100).toFixed(2)+"%";
+    rg.min=a;rg.max=b;rg.step=10;if(document.activeElement!==rg)rg.value=Math.min(b,Math.max(a,N_(p.price)));rg.disabled=false;
+    rl.innerHTML=`<div class="all"></div><div class="mk" style="left:${ps(lo)};width:calc(${ps(hi)} - ${ps(lo)})"></div><div class="cur" style="left:${ps(Math.min(b,Math.max(a,N_(p.price))))}"></div>${[[a,`하한−${S.rule.lo}%`],[lo,"하한"],[hi,"상한"],[b,`상한+${S.rule.hi}%`]].map(([v,l],k)=>`<span class="tk" style="left:${ps(v)};${k===0?"transform:none":k===3?"transform:translateX(-100%)":""}">${f0(v)} ${l}</span>`).join("")}`}
+   else{rl.innerHTML=`<p class="d">시세 하한·상한을 넣으면 분양가를 −${S.rule.lo}% ~ +${S.rule.hi}% 범위에서 움직일 수 있습니다.</p>`;rg.disabled=true}}});
+ if(cur==="products"){const T=m.pr,s=k=>T.reduce((a,r)=>a+k(r),0);
+  $("areaT").innerHTML=`<thead><tr><th>구분</th><th>용도</th><th>타입</th><th class="n">세대</th><th class="n">전용</th><th class="n">공용</th><th class="n">공급</th><th class="n">기타공용</th><th class="n">주차장</th><th class="n">계약</th><th class="n">계약(평)</th><th class="n">전용/계약</th><th class="n">분양가 총액(억)</th></tr></thead><tbody>${T.map(r=>{const u=N_(r.p.units);return`<tr><td>${KIND[r.p.kind]}</td><td>${r.g.n}</td><td>${esc(r.p.name)}</td><td class="n">${f0(u)}</td><td class="n">${f0(r.p.excl*u)}</td><td class="n">${f0(r.p.com*u)}</td><td class="n">${f0(r.sup*u)}</td><td class="n">${f0(r.p.oth*u)}</td><td class="n">${f0(r.p.park*u)}</td><td class="n">${f0(r.ctrT)}</td><td class="n">${f0(r.ctrT/PY)}</td><td class="n">${pc(r.ctr?r.p.excl/r.ctr:0)}</td><td class="n">${f1(r.gross)}</td></tr>`}).join("")}<tr class="tot"><td colspan="3">합계 (㎡)</td><td class="n">${f0(s(r=>N_(r.p.units)))}</td><td class="n">${f0(s(r=>r.p.excl*r.p.units))}</td><td class="n">${f0(s(r=>r.p.com*r.p.units))}</td><td class="n">${f0(s(r=>r.sup*r.p.units))}</td><td class="n">${f0(s(r=>r.p.oth*r.p.units))}</td><td class="n">${f0(s(r=>r.p.park*r.p.units))}</td><td class="n">${f0(m.sumCtr)}</td><td class="n">${f0(m.sumCtr/PY)}</td><td class="n">${pc(m.sumCtr?s(r=>r.p.excl*r.p.units)/m.sumCtr:0)}</td><td class="n">${f1(s(r=>r.gross))}</td></tr></tbody>`;
+  const dif=m.gfa?(m.sumCtr-m.gfa)/m.gfa:0;$("areaChk").innerHTML=`계약면적 합계 <b>${f0(m.sumCtr)}㎡</b> / 개요의 연면적 <b>${f0(m.gfa)}㎡</b> → 차이 <b style="${Math.abs(dif)>.03?"color:var(--neg)":""}">${dif>=0?"+":""}${pc(dif)}</b>. 3%를 넘으면 상품 면적이나 연면적 입력을 다시 확인하세요.`}
+ /* sales */
+ for(const k of["R","N"])O("sale-"+k,`분양률 합계 <b>${pc(m.sold[k])}</b> · 분양 개시 ${monthLabel(m.P+Math.round(N_(S.sale[k].off)))} · 수금 합계 ${f1(m.col[k].reduce((a,b)=>a+b,0))}억${k==="R"&&S.sale.noInt?` · 중도금 무이자 비용 <b>${f1(m.noInt)}억</b>`:""}`);
+ if(cur==="sales"){const mx=Math.max(...m.inR,1e-9),cm=Math.max(...m.contracts.R.map((q,t)=>q+m.contracts.N[t]),1e-9);
+  $("strip").innerHTML=m.inR.map((v,t)=>{const q=m.contracts.R[t]+m.contracts.N[t];return`<i class="c" style="height:${(q/cm*100).toFixed(1)}%" title="${monthLabel(t)} 계약 ${pc(q)}"></i><i style="height:${(v/mx*100).toFixed(1)}%" title="${monthLabel(t)} 수금 ${f1(v)}억"></i>`}).join("");
+  $("stripD").textContent=`${monthLabel(0)} ~ ${monthLabel(m.N)} · 최대 월 수금 ${f1(mx)}억 · 착공 ${monthLabel(m.P)} · 준공 ${monthLabel(m.tE)}`}
+ /* costs */
+ O("land",`토지비 <b>${f1(m.land)}억</b> (매입면적 평당 ${f0(m.land*1e4/(pyOf(ov.siteBuy)||1))}만원, 실사용 평당 ${f0(m.land*1e4/(pyOf(m.useSite)||1))}만원) · 취득세·채권 ${f1(m.landTax+m.bondL)}억 · 토지 부대 포함 <b>${f1(m.landAll)}억</b>`);
+ O("cons",`<b>${f1(m.consD)}억</b> = 연면적 ${f0(pyOf(m.gfa))}평 × 평균 ${f0(m.consD*1e4/(pyOf(m.gfa)||1))}만원/평<br>${m.pr.map(r=>`${esc(r.p.name)} ${f1(r.cons)}억`).join(" · ")}`);
+ m.items.forEach((x,i)=>{const c=x.c;O("item-"+i,x.over?`<b>${f1(x.a)}</b><div class="src">계산 ${f1(x.auto)}</div>`:f1(x.a));O("basis-"+i,c.m==="py"?`${f0(m.B[c.base])}평 × ${c.v}`:c.m==="pct"?`${f1(m.B[c.base])}억 × ${c.v}%`:c.m==="mon"?`${c.v}만 × ${N_(c.n)||m.N}개월`:c.m==="unit"?`${f0(m.resUnits)}세대 × ${c.v}만`:"1식")});
+ for(const k of Object.keys(CAT))O("cat-"+k,f1(m.sumCat(k)));
+ /* taxes */
+ const tx=S.tax,TT=[
+  ["토지 취득세","지자체","지방세법 §11①7나 / §13②",`토지비 ${f1(m.land)}억 × ${tx.heavy?tx.landHeavy:tx.landAcq}%`,m.landTax,1,"landTax"],
+  ["국민주택채권 (토지·건물)","국토교통부","주택도시기금법 §8",`(토지비 + 건축 과세표준) × ${tx.bond}%`,m.bondL+m.bondB,1,"bond"],
+  ["건물 보존등기 취득세","지자체","지방세법 §11①3",`직접공사비 + 간접공사비 ${f1(m.bldBase)}억 × ${tx.bld}%`,m.bldTax,1,"bldTax"],
+  ["재산세 (보유 토지)","지자체","지방세법 §106·§111",`토지비 × ${tx.pubR}% × ${tx.fmv}% × 가중 ${f2(m.propRate)}% × ${m.holdM}개월`,m.propTax,1,"propTax"],
+  ["종합부동산세 등 기타 보유세","국세청","종합부동산세법","직접 입력",m.compTax,m.compTax>0],
+  ["학교용지부담금","시·도","학교용지특례법 §5의2",m.schoolOn?`공동주택 분양가(부가세 제외) ${f1(m.aptRev)}억 × ${tx.school}%`:"해당 없음",m.school,m.schoolOn,"school"],
+  ["광역교통시설부담금","시·도","대도시권광역교통법 §11",m.metroOn?`${f0(tx.stdCost)}원/㎡ × ${m.mr}% × 주택 공급면적 ${f0(m.aptSup)}㎡`:"해당 없음",m.metro,m.metroOn,"metro"],
+  ["부가세 불공제","국세청","부가가치세법 §39",`면세 매출 비중 ${pc(1-m.dShare)}의 매입세액 + 면세·기부채납분 공사비 부가세`,m.vatNon,m.vatNon>0,"vatNon"],
+  ["부가세 매출세액 (매출에서 차감)","국세청","부가가치세법 §26, 조특법 §106",`과세 상품 (분양가 − 토지 안분액) ÷ 11`,m.vatOut,m.vatOut>0],
+  ["법인세 + 지방소득세","국세청·지자체","법인세법 §55",has(tx.corpRate)?`세전이익 ${f1(m.pre)}억 × 단일 ${tx.corpRate}%`:`세전이익 ${f1(m.pre)}억, 10/20/22/25% + 지방소득세 10%`,m.ctax,m.ctax>0,"ctax"]];
+ if(cur==="taxes"&&!$("taxT").contains(document.activeElement))$("taxT").innerHTML=`<thead><tr><th>항목</th><th>근거</th><th>산식</th><th class="n">억원</th><th>직접 금액(억)</th></tr></thead><tbody>${TT.map(([a,b,c,d,v,on,k])=>{const o=k&&has(tx.ov[k]);return`<tr class="${on||o?"":"off"}"><td>${a}<div class="src">${b}</div></td><td class="src">${c}</td><td class="src">${o?"직접 입력값 적용":d}</td><td class="n">${o?`<b>${f1(v)}</b>`:f1(v)}</td><td>${k?`<input aria-label="${a} 직접 금액" type="number" inputmode="decimal" step="0.1" data-p="tax.ov.${k}" data-n="1" placeholder="—" value="${o?esc(tx.ov[k]):""}">`:""}</td></tr>`}).join("")}</tbody>`;
+ /* finance */
+ O("finout",`<table class="t"><tbody>${[["자기자본 투입",m.E],["추가 자기자본(부족분)",m.extra],["브릿지론 이자",m.intB],["PF 이자",m.intP],["대출 수수료",m.fees],["최대 대출 잔액 ("+monthLabel(m.peak.t)+")",m.peak.v],["중도금 무이자 비용",m.noInt]].map(([a,v])=>`<tr><td>${a}</td><td class="n">${f1(v)}</td></tr>`).join("")}</tbody></table><p class="d">이자는 대출 잔액 × 연 금리 ÷ 12로 매월 계산합니다. 착공월에 PF가 브릿지론을 상환하고, 이후 수금은 PF를 먼저 갚습니다.</p>`);
+ /* result */
+ if(cur==="result"){
+  $("rProfit").textContent=won(m.pre);$("rProfit").style.color=m.pre<0?"var(--neg)":"";
+  const bp=solve(f=>calc({pf:f}).pre,.3,2.5),br=solve(f=>calc({rf:f}).pre,.02,1);
+  $("rRos").textContent=`매출이익률 ${pc(m.ros)} · 세후 ${won(m.post)} · 손익분기 분양가 ${isFinite(bp)?(bp>=1?"+":"")+pc(bp-1):"—"} · 손익분기 분양률 ${isFinite(br)?pc(br):"100% 초과"}`;
+  const mx=Math.max(m.rev,m.total)||1,w=x=>(Math.max(0,x)/mx*100).toFixed(2)+"%",loss=Math.max(0,-m.pre);
+  $("bars").innerHTML=`<div class="bar"><span>매출</span><div class="track"><div class="sg" style="width:${w(m.rev)};background:var(--ink);color:var(--bg)">${f1(m.rev)}억</div>${loss?`<div class="sg" style="width:${w(loss)};background:repeating-linear-gradient(135deg,var(--neg) 0 6px,transparent 6px 11px)"></div>`:""}</div></div><div class="bar"><span>비용</span><div class="track">${SEG.map(([n,g,p])=>{const x=g(m);return`<div class="sg" title="${n} ${f1(x)}억" style="width:${w(x)};background:${col(p)};color:${p>45?"var(--bg)":"var(--ink)"}">${x/mx>.12?n:""}</div>`}).join("")}${m.pre>0?`<div class="sg" style="width:${w(m.pre)};background:var(--mint);color:#0b0b0b">${m.pre/mx>.08?"이익":""}</div>`:""}</div></div>`;
+  $("leg").innerHTML=SEG.map(([n,g,p])=>`<span><i style="background:${col(p)}"></i>${n} ${f1(g(m))}억</span>`).join("");
+  $("checks").innerHTML=checks(m).map(([k,t])=>`<li class="${k==="w"?"w":k==="i"?"i":""}">${t}</li>`).join("");
+  const sumc=k=>m.sumCat(k),PL=[["g","매출"],...m.pr.filter(r=>r.p.kind!=="don").map(r=>["",`${esc(r.p.name)} (${r.taxable?"과세":"면세"})`,r.rev,`${f0(r.p.units)} × ${f2(r.baPy)}평 × ${f0(r.p.price)}만원 − 부가세, 분양률 ${pc(m.sold[r.cat])}`]),["t","매출 합계 (공급가액)",m.rev,`부가세 ${f1(m.vatOut)}억 제외`],
+   ["g","사업비"],["","토지비 (취득세·부대 포함)",m.landAll,""],["","직접공사비",m.consD,""],["","간접공사비",m.indirect,""],["","용역비",sumc("S"),""],["","판매관리비",sumc("M"),""],["","법정 세금·부담금",m.statTax,"보존등기·채권·재산세·학교용지·광역교통"],["","기타 분담금",sumc("T"),""],["","부가세 불공제",m.vatNon,""],["","기타비용",sumc("E")+m.noInt,`중도금 무이자 ${f1(m.noInt)}억 포함`],["","금융비용",m.interest+m.fees,`이자 ${f1(m.interest)} + 수수료 ${f1(m.fees)}`],
+   ["t","총사업비",m.total,""],["t","세전 이익",m.pre,""],["","법인세·지방소득세",m.ctax,""],["t","세후 이익",m.post,""]];
+  $("pl").innerHTML=`<thead><tr><th>항목</th><th class="n">억원</th><th class="n">매출 대비</th><th>산식</th></tr></thead><tbody>${PL.map(([k,a,v,s])=>k==="g"?`<tr class="grp"><td colspan="4">${a}</td></tr>`:`<tr class="${k==="t"?"tot":""}"><td>${a}</td><td class="n">${f1(v)}</td><td class="n">${pc(v/m.rev)}</td><td class="src">${s}</td></tr>`).join("")}</tbody>`;
+  const PFs=[-.2,-.1,0,.1,.2,.3],CFs=[-.1,-.05,0,.05,.1,.15];
+  $("sens").innerHTML=`<thead><tr><th>분양가＼공사비</th>${CFs.map(c=>`<th>${c>0?"+":""}${Math.round(c*100)}%</th>`).join("")}</tr></thead><tbody>${PFs.map(p=>`<tr><th>${p>0?"+":""}${Math.round(p*100)}%</th>${CFs.map(c=>{const x=calc({pf:1+p,cf:1+c}),r=x.ros*100;const bg=x.pre<0?"color-mix(in srgb,var(--neg) 20%,transparent)":r>=15?"var(--field)":r>=10?"color-mix(in srgb,var(--field) 50%,transparent)":"transparent";return`<td class="${!p&&!c?"cur":""}" style="background:${bg}">${pc(x.ros)}<small>${won(x.pre)}</small></td>`}).join("")}</tr>`).join("")}</tbody>`;
+  drawCF(m)}
+ /* cash flow */
+ if(cur==="cashflow"){const R=[["분양 수금",m.inR],["토지비·부대",m.oLand.map(x=>-x)],["직접공사비",m.oCons.map(x=>-x)],["간접·용역·판관·기타",m.oOther.map(x=>-x)],["세금·분담금",m.oTax.map(x=>-x)],["사업현금(무차입)",m.u,1],["이자",m.Ib.map((x,i)=>-(x+m.Ip[i]))],["수수료",m.Fe.map(x=>-x)],["자기자본 흐름",m.EQ,1],["B/L 잔액",m.BL],["PF 잔액",m.PF]];
+  $("cfT").innerHTML=`<thead><tr><th>항목</th><th class="n">합계</th>${m.u.map((_,t)=>`<th class="n">${monthLabel(t)}<br>M${t}</th>`).join("")}</tr></thead><tbody>${R.map(([n,a,b])=>`<tr class="${b?"tot":""}"><td>${n}</td><td class="n">${n.includes("잔액")?"—":f1(a.reduce((x,y)=>x+y,0))}</td>${a.map(v=>`<td class="n">${Math.abs(v)<.05?"":f1(v)}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  const yrs={};m.u.forEach((_,t)=>{const y="20"+monthLabel(t).slice(0,2);(yrs[y]=yrs[y]||[]).push(t)});const Ys=Object.keys(yrs);
+  $("cfY").innerHTML=`<thead><tr><th>항목</th>${Ys.map(y=>`<th class="n">${y}</th>`).join("")}</tr></thead><tbody>${R.filter(r=>!r[0].includes("잔액")).map(([n,a,b])=>`<tr class="${b?"tot":""}"><td>${n}</td>${Ys.map(y=>`<td class="n">${f1(yrs[y].reduce((s,t)=>s+a[t],0))}</td>`).join("")}</tr>`).join("")}</tbody>`}
+}
+function drawCF(m){const s=$("cfChart"),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+ const ml=52,mr=12,mt=14,mb=28,iw=W-ml-mr,ih=H-mt-mb,L=m.L;let cum=0;const cc=m.u.map(v=>cum+=v);const debt=m.BL.map((v,i)=>v+m.PF[i]);
+ let lo=Math.min(0,...cc),hi=Math.max(0,...cc,...debt);const sp=hi-lo||1,st=[10,20,50,100,200,500,1000,2000,5000].find(x=>sp/x<=6)||10000;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;
+ const X=t=>ml+t/(Math.max(1,L-1))*iw,Y=v=>mt+(hi-v)/(hi-lo)*ih;let g="";
+ for(let v=lo;v<=hi+1e-9;v+=st)g+=`<line x1="${ml}" x2="${W-mr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--ink)" stroke-opacity="${v===0?.6:.1}"/><text x="${ml-6}" y="${Y(v)+4}" text-anchor="end">${f0(v)}</text>`;
+ const stepX=W<520?12:6;for(let t=0;t<L;t+=stepX)g+=`<text x="${X(t)}" y="${H-8}" text-anchor="middle">${monthLabel(t)}</text>`;
+ g+=`<path d="M${X(0)},${Y(0)}${debt.map((v,t)=>`L${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join("")}L${X(L-1)},${Y(0)}Z" fill="var(--mint)" fill-opacity=".7" stroke="var(--ink)" stroke-width="1"/>`;
+ g+=`<path d="${cc.map((v,t)=>`${t?"L":"M"}${X(t).toFixed(1)},${Y(v).toFixed(1)}`).join("")}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;
+ for(const[t,l]of[[m.P,"착공"],[m.tE,"준공"]])g+=`<line x1="${X(t)}" x2="${X(t)}" y1="${mt}" y2="${H-mb}" stroke="var(--neg)" stroke-dasharray="4 4"/><text x="${X(t)+4}" y="${H-mb-6}" style="fill:var(--neg)">${l}</text>`;
+ g+=`<text x="${W-mr}" y="${Y(cc[L-1])-8}" text-anchor="end">누적 사업현금 ${f0(cc[L-1])}억</text><text x="${X(m.peak.t)}" y="${Y(m.peak.v)-8}" text-anchor="middle">대출 최대 ${f0(m.peak.v)}억</text>`;
+ s.innerHTML=g}
+const ro=new ResizeObserver(()=>{if(cur==="result")drawCF(calc())});ro.observe($("cfChart"));
+show();
+/* ---------- 첨부 파일 분석 · 주변 시세 ---------- */
+{
+const V="vendor/",PYK=3.305785;
+const loadS=src=>new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=()=>no(new Error(src+" 를 불러오지 못했습니다"));document.head.appendChild(s)});
+let pdfP=null,xlsP=null;
+/* 같은 폴더의 vendor/ 사본을 먼저 쓰고, 없으면 cdnjs에서 받는다 */
+const CDN="https://cdnjs.cloudflare.com/ajax/libs/";let cmapOK=false;
+const needPdf=()=>pdfP??=loadS(V+"pdf.min.js").then(()=>{cmapOK=true;pdfjsLib.GlobalWorkerOptions.workerSrc=V+"pdf.worker.min.js";return pdfjsLib},()=>loadS(CDN+"pdf.js/3.11.174/pdf.min.js").then(()=>{pdfjsLib.GlobalWorkerOptions.workerSrc=CDN+"pdf.js/3.11.174/pdf.worker.min.js";return pdfjsLib}));
+const needXls=()=>xlsP??=loadS(V+"xlsx.full.min.js").catch(()=>loadS(CDN+"xlsx/0.18.5/xlsx.full.min.js")).then(()=>XLSX);
+const pdfOpt=buf=>Object.assign({data:new Uint8Array(buf)},cmapOK?{cMapUrl:new URL(V+"cmaps/",location.href).href,cMapPacked:true}:{});
+const T=(el,t)=>{el.textContent=t};
+const numOf=s=>{const v=parseFloat(String(s??"").replace(/,/g,""));return isFinite(v)?v:NaN};
+const cpt=s=>String(s??"").replace(/\s+/g,"");
+const decode=buf=>{try{return new TextDecoder("utf-8",{fatal:true}).decode(buf)}catch(e){return new TextDecoder("euc-kr").decode(buf)}};
+let claudeS=null;(async()=>{try{if(window.claude?.use){claudeS=await claude.use("sample");if(claudeS)$("fAI").hidden=!lastFile}}catch(e){}})();
+
+/* 파일 → 줄 목록 */
+async function linesOf(file){
+ const buf=await file.arrayBuffer(),nm=file.name.toLowerCase();
+ if(nm.endsWith(".pdf")){const L=await needPdf();
+  const doc=await L.getDocument(pdfOpt(buf)).promise;
+  const out=[],np=Math.min(doc.numPages,40);
+  for(let i=1;i<=np;i++){const tc=await (await doc.getPage(i)).getTextContent();
+   const it=tc.items.filter(x=>x.str).map(x=>({s:x.str,x:x.transform[4],y:x.transform[5],w:x.width||0})).sort((a,b)=>b.y-a.y||a.x-b.x);
+   let row=[],y0=null;const flush=()=>{if(row.length){row.sort((a,b)=>a.x-b.x);let t="",px=null;for(const r of row){t+=(px!==null&&r.x-px>4?" ":"")+r.s;px=r.x+r.w}t=t.replace(/\s+/g," ").trim();if(t)out.push({t,pg:i})}row=[]};
+   for(const r of it){if(y0===null||Math.abs(r.y-y0)>3){flush();y0=r.y}row.push(r)}flush()}
+  return{lines:out,doc,kind:"PDF",pages:doc.numPages}}
+ const X=await needXls();
+ const wb=nm.endsWith(".csv")?X.read(decode(buf),{type:"string"}):X.read(buf,{type:"array"});
+ const out=[];for(const sn of wb.SheetNames){const rows=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:true,defval:""});
+  for(const r of rows){const t=r.filter(c=>c!==""&&c!==null).map(String).join(" | ");if(t)out.push({t,pg:sn})}}
+ return{lines:out,wb,kind:"엑셀",pages:wb.SheetNames.length}}
+
+/* 건축개요 항목 찾기 */
+const FL=[
+ {k:"siteBuy",n:"대지면적",L:["대지면적"],u:"㎡",a:1},
+ {k:"bArea",n:"건축면적",L:["건축면적"],u:"㎡",a:1},
+ {k:"gfaT",n:"연면적 합계",L:["연면적"],X:["지상","지하","층","산정용","산정","용적률"],u:"㎡",a:1,info:1},
+ {k:"gfaUp",n:"지상 연면적",L:["지상연면적","지상층연면적","용적률산정용연면적","용적률산정연면적","용적률산정면적"],u:"㎡",a:1},
+ {k:"gfaDown",n:"지하 연면적",L:["지하연면적","지하층연면적"],u:"㎡",a:1},
+ {k:"height",n:"최고 높이",L:["최고높이","건축물높이","높이"],u:"m"},
+ {k:"bcr",n:"건폐율(계획)",L:["건폐율"],u:"%",info:1},
+ {k:"far",n:"용적률(계획)",L:["용적률"],X:[],N:["산정"],u:"%",info:1},
+ {k:"park",n:"주차대수",L:["주차대수","총주차대수"],u:"대",info:1},
+ {k:"units",n:"세대·호실 수",L:["총세대수","세대수","호실수","총호실수"],u:"세대",info:1}];
+const rx=s=>new RegExp(s.split("").map(c=>c.replace(/[.*+?^${}()|[\]\\\/]/g,"\\$&")).join("\\s*"),"g");
+const NUM=/(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*(㎡|m²|m2|평|%|m|M|대|세대|호|실|층)?/g;
+function extract(lines,src){const C={};const push=(k,v,u,line,pg)=>{(C[k]??=[]);if(!C[k].some(c=>c.v===v||Math.abs(c.v-v)<1e-6))C[k].push({v,u,line:line.slice(0,140),pg,src})};
+ for(const {t,pg} of lines){
+  for(const f of FL)for(const lab of f.L){const re=rx(lab);let m;while((m=re.exec(t))){
+   const pre=cpt(t.slice(Math.max(0,m.index-8),m.index));if((f.X||[]).some(x=>pre.endsWith(x)))continue;
+   const post=t.slice(m.index+m[0].length,m.index+m[0].length+90);if((f.N||[]).some(x=>cpt(post).startsWith(x)))continue;
+   let n=0;for(const q of post.matchAll(NUM)){if(n>=3)break;let v=numOf(q[1]);const un=q[2]||"";
+    if(un==="층"||un==="호"&&f.k!=="units")continue;
+    if(f.a){if(un==="평")v*=PYK;if(v<10)continue}
+    if(f.k==="height"&&(v<3||v>700))continue;if((f.k==="bcr"||f.k==="far")&&(v<=0||v>2000))continue;
+    push(f.k,v,un,t,pg);n++}}}
+  const dn=t.match(/지\s*하\s*(\d{1,2})\s*층/),up=t.match(/지\s*상\s*(\d{1,3})\s*층/),rf=t.match(/옥\s*탑\s*(\d)\s*층/);
+  for(const[k,labs,ok]of TXF)for(const lab of labs){const m=rx(lab).exec(t);if(!m)continue;
+   let v=t.slice(m.index+m[0].length).replace(/^[\s:：|·\-]+/,"").split(/\s\|\s|\s{3,}/)[0].replace(/\s*\(.*$/,"").trim();
+   if(k==="zone"){const z=ZONES.find(z=>cpt(t).includes(z));if(z)push(k,z,"",t,pg);break}
+   if(v&&ok(v))push(k,v.slice(0,80),"",t,pg);break}
+  if(up)push("fUp",+up[1],"층",t,pg);if(dn)push("fDown",+dn[1],"층",t,pg);if(rf)push("fRoof",+rf[1],"층",t,pg)}
+ return C}
+const TXF=[["addr",["대지위치","대지소재지","소재지","대지주소","건축위치","지번주소","사업지위치","위치"],v=>/[가-힣]/.test(v)&&/(시|도|구|군|동|리|읍|면|가)(\s|$|\d)/.test(v)&&/\d/.test(v)],
+ ["zone",["용도지역","지역지구","지역"],()=>1],["name",["공사명","사업명","건축물명칭","건물명칭"],v=>/[가-힣A-Za-z]/.test(v)],["use",["주용도","건축물용도","용도"],v=>/[가-힣]/.test(v)&&!/지역/.test(v)]];
+const TXK=["addr","zone","name","use"];
+const OVK=[["addr","대지위치(지번)",""],["name","사업명",""],["zone","용도지역",""],["use","주용도",""],["siteBuy","대지면적(매입면적)","㎡"],["bArea","건축면적","㎡"],["gfaUp","지상 연면적","㎡"],["gfaDown","지하 연면적","㎡"],["fUp","지상 층수","층"],["fDown","지하 층수","층"],["fRoof","옥탑 층수","층"],["height","최고 높이","m"]];
+const INFO=[["gfaT","연면적 합계","㎡"],["bcr","건폐율(계획)","%"],["far","용적률(계획)","%"],["park","주차대수","대"],["units","세대·호실 수","세대"]];
+let cand={},pick={},undo=null,lastFile=null,lastLines=null;
+function derive(){const g=k=>pick[k]!=null&&pick[k]>=0?cand[k]?.[pick[k]]?.v:undefined;const T_=g("gfaT"),U=g("gfaUp"),D=g("gfaDown");
+ const d={};if(T_&&!U&&D)d.gfaUp=T_-D;if(T_&&U&&!D&&T_>U)d.gfaDown=T_-U;return d}
+function applyPicks(){if(!undo)undo=structuredClone(S.ov);const d=derive();
+ for(const[k]of OVK){const i=pick[k];if(i!=null&&i>=0&&cand[k]?.[i]){const v=cand[k][i].v;S.ov[k]=typeof v==="number"?Math.round(v*100)/100:v}else if(d[k]!==undefined)S.ov[k]=Math.round(d[k]*100)/100;else if(undo&&i===-1)S.ov[k]=undo[k]}
+ save();if(cur==="overview")buildOverview();if($("mAddr"))$("mAddr").value=S.ov.addr||"";render();drawF()}
+const fv=v=>typeof v==="number"?f2(v):String(v??"");
+function drawF(){const d=derive(),tb=$("fT");
+ const row=([k,n,u],inf)=>{const c=cand[k]||[],i=pick[k]??(c.length?0:-1),dv=d[k];
+  const opts=c.map((x,j)=>`<option value="${j}"${j===i?" selected":""}>${esc(fv(x.v))} ${esc(u)}${x.src==="Claude"?" · Claude":""}</option>`).join("");
+  const why=i>=0&&c[i]?`${esc(c[i].line)} <span class="src">(${typeof c[i].pg==="number"?c[i].pg+"쪽":esc(c[i].pg)})</span>`:dv!==undefined?"연면적 합계에서 계산":"찾지 못함";
+  return`<tr><td>${n}</td><td>${c.length?`<select data-fk="${k}" aria-label="${n} 후보">${inf?"":`<option value="-1"${i===-1?" selected":""}>적용 안 함</option>`}${opts}</select>`:dv!==undefined?esc(f2(dv))+" "+u:"—"}</td><td class="src">${why}</td><td class="n">${inf?"참고":esc(fv(S.ov[k]))}</td></tr>`};
+ tb.innerHTML=Object.keys(cand).length?`<thead><tr><th>항목</th><th>찾은 값</th><th>근거 (문서의 줄)</th><th class="n">양식 값</th></tr></thead><tbody>${OVK.map(r=>row(r,0)).join("")}${INFO.filter(([k])=>cand[k]).map(r=>row(r,1)).join("")}</tbody>`:"";
+ $("fUndo").hidden=!undo;$("fAI").hidden=!(claudeS&&lastFile)}
+async function readFiles(files){const st=$("fStat");cand={};pick={};lastLines=[];
+ for(const f of files){T(st,`${f.name} 읽는 중…`);try{const r=await linesOf(f);lastFile=f;lastLines.push(...r.lines);
+   const c=extract(r.lines,f.name);for(const k in c)(cand[k]??=[]).push(...c[k]);
+   T(st,`${f.name}: ${r.kind} ${r.pages}${r.kind==="PDF"?"쪽":"개 시트"}, 글자 줄 ${r.lines.length}개에서 ${Object.keys(cand).length}개 항목을 찾았습니다.${r.kind==="PDF"&&r.lines.length<5?" 글자가 거의 없는 스캔 PDF입니다. ‘Claude로 다시 읽기’를 쓰거나 값을 직접 넣으세요.":""}`)}
+  catch(e){T(st,`${f.name}: 읽지 못했습니다 (${e.message||e}).`)}}
+ for(const k in cand)pick[k]=0;undo=null;if(Object.keys(cand).length)applyPicks();else drawF()}
+async function readWithClaude(){const st=$("fStat");if(!claudeS||!lastFile)return;$("fAI").disabled=true;
+ try{T(st,"Claude가 문서를 읽는 중…");const lim=await claudeS.limits?.().catch(()=>({}))||{};let imgs=[];
+  if(lastFile.name.toLowerCase().endsWith(".pdf")&&lim.images){const L=await needPdf();const doc=await L.getDocument(pdfOpt(await lastFile.arrayBuffer())).promise;
+   for(let i=1;i<=Math.min(doc.numPages,4);i++){const pg=await doc.getPage(i),vp=pg.getViewport({scale:1.6}),cv=document.createElement("canvas");cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext("2d"),viewport:vp}).promise;imgs.push(await new Promise(ok=>cv.toBlob(ok,"image/png")))}}
+  const text=(lastLines||[]).map(l=>l.t).join("\n").slice(0,30000);
+  const q=`건축 설계 도서(건축개요·면적표)에서 값을 뽑아라. JSON 하나만 답하라: {"addr":"대지위치 지번 주소(시 구 동 번지)","name":"사업명·공사명","zone":"용도지역","use":"주용도","siteBuy":대지면적㎡,"bArea":건축면적㎡,"gfaT":연면적합계㎡,"gfaUp":지상(용적률산정용)연면적㎡,"gfaDown":지하연면적㎡,"fUp":지상층수,"fDown":지하층수,"fRoof":옥탑층수,"height":최고높이m,"bcr":계획건폐율%,"far":계획용적률%,"park":주차대수,"units":세대·호실수}. 없는 값은 null. 법정 한도가 아니라 계획값을 쓴다.\n\n문서 글자:\n${text||"(글자 없음, 첨부 이미지 참고)"}`;
+  const r=await claudeS.json(q,imgs.length?{images:imgs,modelTier:"default"}:{modelTier:"default"});let n=0;
+  for(const[k,v0]of Object.entries(r||{})){if(TXK.includes(k)){const v=String(v0??"").trim();if(!v||v==="null")continue;const z=k==="zone"?ZONES.find(z=>cpt(v).includes(z)):v;if(!z)continue;(cand[k]??=[]).unshift({v:z,u:"",line:"Claude가 문서에서 읽은 값",pg:"Claude",src:"Claude"});pick[k]=0;n++;continue}const v=v0;const x=numOf(v);if(!isFinite(x)||x<=0)continue;(cand[k]??=[]).unshift({v:x,u:"",line:"Claude가 문서에서 읽은 값",pg:"Claude",src:"Claude"});pick[k]=0;n++}
+  T(st,`Claude가 ${n}개 항목을 읽어 적용했습니다. 근거 줄과 비교해 확인하세요.`);applyPicks()}
+ catch(e){T(st,e?.code==="not_granted"?"Claude 사용이 허용되지 않았습니다.":`Claude로 읽지 못했습니다 (${e?.message||e}).`)}
+ $("fAI").disabled=false}
+$("ovF").innerHTML=`<fieldset><legend>도면·건축개요 파일 첨부 (PDF·엑셀)</legend>
+ <p class="d">건축개요, 허가 도서, 면적표 같은 PDF나 엑셀(xlsx·xls·csv)을 넣으면 대지위치(지번)·사업명·용도지역·주용도와 대지면적·건축면적·지상/지하 연면적·층수·높이를 찾아 아래 칸에 바로 적용합니다. 후보가 여럿이면 목록에서 바꾸고, 틀리면 되돌리세요. 파일은 이 브라우저 안에서만 읽습니다.</p>
+ <label class="drop" id="dropF"><input type="file" id="fileF" accept=".pdf,.xlsx,.xls,.csv" multiple><span>파일 선택 또는 여기에 끌어다 놓기</span></label>
+ <p class="d" id="fStat"></p><div class="scroll"><table class="t" id="fT"></table></div>
+ <div class="tools"><button type="button" class="sm" id="fUndo" hidden>적용 되돌리기</button><button type="button" class="sm" id="fAI" hidden>Claude로 다시 읽기</button></div></fieldset>`;
+$("fileF").addEventListener("change",e=>{if(e.target.files.length)readFiles([...e.target.files])});
+for(const[el,ev]of[["dropF","dragover"],["dropF","drop"]])$(el).addEventListener(ev,e=>{e.preventDefault();if(ev==="drop"&&e.dataTransfer.files.length)readFiles([...e.dataTransfer.files])});
+$("fT").addEventListener("change",e=>{const k=e.target.dataset.fk;if(!k)return;pick[k]=+e.target.value;applyPicks()});
+$("fUndo").addEventListener("click",()=>{if(undo){S.ov=undo;undo=null;save();if(cur==="overview")buildOverview();render();drawF()}});
+$("fAI").addEventListener("click",readWithClaude);
+
+/* ---------- 주변 시세 (실거래가) ---------- */
+const MK={apt:"아파트",ot:"오피스텔",rt:"상가(근생·판매)",of:"오피스(업무)"};
+const GM={apt:"apt",ot:"ot",nb:"rt",of:"of",ki:"of"};
+const MD={r:1,months:24,yr:null,top:25,coll:1,dongs:"",stats:null,src:"",mode:""};
+const M=()=>{S.mkt=Object.assign({},MD,S.mkt||{});return S.mkt};
+let TX=[],files=[];
+function siteDong(){const a=String(S.ov.addr||"").replace(/(특별시|광역시|특별자치시|특별자치도|[가-힣]+도(?=[가-힣]))/g,"$1 ").replace(/([가-힣]+(시|군|구))(?=[가-힣])/g,"$1 ").replace(/([가-힣]+[0-9]*(동|가|리))(?=\s*\d)/g,"$1 ");let d="";for(const w of a.split(/\s+/))if(/^[가-힣0-9]+(동|가|리)$/.test(w))d=w;return d}
+function parseTx(rows,fname,force){let h=rows.findIndex(r=>r.some(c=>cpt(c).includes("거래금액")));if(h<0)return[];
+ const H=rows[h].map(cpt),pre=cpt(rows.slice(0,h).flat().join(" ")+fname);
+ const ix=(...n)=>H.findIndex(c=>n.some(x=>c.includes(x)));
+ const c={sgg:ix("시군구"),bun:ix("번지","지번"),name:ix("단지명","건물명"),area:ix("전용면적","전용/연면적","건물면적","연면적","계약면적"),amt:ix("거래금액"),ym:ix("계약년월"),yr:ix("건축년도"),cx:ix("해제사유"),use:ix("건축물주용도","주용도"),kd:ix("유형"),rd:ix("도로명")};
+ const base=force&&force!=="auto"?force:c.use>=0?"com":pre.includes("오피스텔")?"ot":pre.includes("아파트")?"apt":c.name>=0?"apt":"com";
+ const out=[];for(const r of rows.slice(h+1)){const amt=numOf(r[c.amt]),ar=numOf(r[c.area]);if(!(amt>0&&ar>0))continue;
+  if(c.cx>=0&&String(r[c.cx]).trim()&&String(r[c.cx]).trim()!=="-")continue;
+  let ty=base;if(base==="com"){const u=String(r[c.use]||"");ty=u.includes("업무")?"of":/근린|판매/.test(u)?"rt":"";if(!ty)continue}
+  out.push({ty,sgg:String(r[c.sgg]||"").trim(),bun:String(r[c.bun]??"").trim(),name:String(r[c.name]??"").trim(),ar,amt,ppy:amt/(ar/PYK),ym:+String(r[c.ym]||"").replace(/\D/g,"").slice(0,6)||0,yr:numOf(r[c.yr]),kd:String(r[c.kd]??"").trim(),file:fname})}
+ return out}
+async function addTx(list){const st=$("mStat");const X=await needXls().catch(e=>{T(st,e.message);return null});if(!X)return;
+ for(const f of list){try{const buf=await f.arrayBuffer(),nm=f.name.toLowerCase();const wb=nm.endsWith(".csv")?X.read(decode(buf),{type:"string"}):X.read(buf,{type:"array"});
+   let n=0;for(const sn of wb.SheetNames){const rows=X.utils.sheet_to_json(wb.Sheets[sn],{header:1,raw:false,defval:""});const r=parseTx(rows,f.name,$("mType").value);TX.push(...r);n+=r.length}
+   files.push(`${f.name} ${n}건`)}catch(e){files.push(`${f.name} 읽기 실패`)}}
+ analyze()}
+const q=(a,p)=>{if(!a.length)return NaN;const s=[...a].sort((x,y)=>x-y),i=(s.length-1)*p,l=Math.floor(i);return s[l]+(s[Math.min(l+1,s.length-1)]-s[l])*(i-l)};
+const hav=(a,b)=>{const R=6371,r=x=>x*Math.PI/180,dl=r(b.y-a.y),dg=r(b.x-a.x);return 2*R*Math.asin(Math.sqrt(Math.sin(dl/2)**2+Math.cos(r(a.y))*Math.cos(r(b.y))*Math.sin(dg/2)**2))};
+function kakaoReady(key){return new Promise((ok,no)=>{if(window.kakao?.maps?.services)return ok();const s=document.createElement("script"),t=setTimeout(()=>no(new Error("지도 API 응답 없음")),8000);
+ s.src=`https://dapi.kakao.com/v2/maps/sdk.js?appkey=${encodeURIComponent(key)}&libraries=services&autoload=false`;s.onload=()=>{try{kakao.maps.load(()=>{clearTimeout(t);ok()})}catch(e){no(e)}};s.onerror=()=>{clearTimeout(t);no(new Error("지도 API를 불러올 수 없음"))};document.head.appendChild(s)})}
+let GC={};try{GC=JSON.parse(localStorage.getItem("feas-geo")||"{}")}catch(e){}
+const geo=a=>GC[a]!==undefined?Promise.resolve(GC[a]):new Promise(ok=>{new kakao.maps.services.Geocoder().addressSearch(a,(r,s)=>{const v=s===kakao.maps.services.Status.OK&&r[0]?{x:+r[0].x,y:+r[0].y}:null;GC[a]=v;ok(v)})});
+async function locate(rows){const key=($("mKey").value||"").trim();if(!key)return null;const st=$("mStat");
+ try{await kakaoReady(key)}catch(e){T(st,`${e.message}: 이 화면에서는 반경 대신 동 기준으로 집계합니다. 반경 계산은 외부 주소(GitHub Pages·구글 사이트)에서 카카오 JavaScript 키로 작동합니다.`);return null}
+ const site=await geo(String(S.ov.addr||"").replace(/일원|일대|외\s*\d+\s*필지/g,"").trim());if(!site){T(st,"사업지 지번을 좌표로 바꾸지 못했습니다. 개요의 대지위치를 ‘시 구 동 번지’ 형식으로 넣으세요.");return null}
+ const ad=r=>/\*/.test(r.bun)||!r.bun?r.sgg:`${r.sgg} ${r.bun}`;const U=[...new Set(rows.map(ad))];let k=0;
+ const work=async()=>{while(k<U.length){const a=U[k++];await geo(a);if(k%20===0)T(st,`주소 좌표 변환 ${k}/${U.length}…`)}};await Promise.all([work(),work(),work(),work()]);
+ try{localStorage.setItem("feas-geo",JSON.stringify(GC))}catch(e){}
+ return rows.map(r=>{const p=GC[ad(r)];return p?{...r,d:hav(site,p),apx:ad(r)===r.sgg}:null}).filter(Boolean)}
+let lastSel=[];
+async function analyze(){const m=M(),st=$("mStat");if(!TX.length){drawM();return}
+ const now=new Date(),cut=(()=>{const d=new Date(now.getFullYear(),now.getMonth()-N_(m.months),1);return d.getFullYear()*100+d.getMonth()+1})();
+ let rows=TX.filter(r=>(!N_(m.months)||r.ym>=cut)&&(!has(m.yr)||!(r.yr>0)||r.yr>=+m.yr)&&(!m.coll||!(r.ty==="rt"||r.ty==="of")||!r.kd||r.kd.includes("집합")));
+ let mode="동",geoRows=await locate(rows);
+ if(geoRows){rows=geoRows.filter(r=>r.d<=N_(m.r||1));mode=`반경 ${N_(m.r||1)}km`}
+ else{const ds=(m.dongs||siteDong()).split(/[,\s]+/).filter(Boolean);if(ds.length)rows=rows.filter(r=>ds.some(d=>r.sgg.endsWith(d)||r.sgg.includes(" "+d)));mode=ds.length?`동 기준 (${ds.join(", ")})`:"동 미지정 (전체 파일)"}
+ const top=1-N_(m.top)/100,stats={};
+ for(const t of Object.keys(MK)){const a=rows.filter(r=>r.ty===t).map(r=>r.ppy);if(a.length)stats[t]={n:a.length,med:q(a,.5),top:q(a,top),min:Math.min(...a),max:Math.max(...a)}}
+ m.stats=stats;m.mode=mode;m.src=files.join(" · ");m.at=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;save();lastSel=rows;
+ T(st,`${TX.length}건 중 조건에 맞는 ${rows.length}건 · ${mode}`);drawM()}
+function drawM(){const m=M(),s=m.stats||{},ks=Object.keys(s);
+ $("mT").innerHTML=ks.length?`<thead><tr><th>상품</th><th class="n">거래</th><th class="n">중위 (하한 적용)</th><th class="n">상위 ${esc(m.top)}% (상한·분양가 적용)</th><th class="n">최저~최고</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${MK[k]}</td><td class="n">${f0(s[k].n)}</td><td class="n">${f0(s[k].med)}</td><td class="n"><b>${f0(s[k].top)}</b></td><td class="n">${f0(s[k].min)}~${f0(s[k].max)}</td></tr>`).join("")}</tbody><caption class="d">전용면적 기준 만원/평 · ${esc(m.mode||"")} · ${esc(m.at||"")}${m.src?` · ${esc(m.src)}`:""}</caption>`:"";
+ $("mApply").disabled=!ks.length;
+ const by=t=>lastSel.filter(r=>r.ty===t).sort((a,b)=>b.ppy-a.ppy).slice(0,12);
+ $("mList").innerHTML=lastSel.length?Object.keys(MK).filter(t=>by(t).length).map(t=>`<details><summary>${MK[t]} 상위 거래 ${by(t).length}건</summary><div class="scroll"><table class="t"><thead><tr><th>위치</th><th>단지·건물</th><th class="n">계약</th><th class="n">전용㎡</th><th class="n">금액(만원)</th><th class="n">만원/평</th>${by(t)[0].d!==undefined?'<th class="n">거리km</th>':""}</tr></thead><tbody>${by(t).map(r=>`<tr><td>${esc(r.sgg.split(" ").slice(-1)[0])} ${esc(r.bun)}</td><td>${esc(r.name||"—")}</td><td class="n">${esc(String(r.ym).replace(/(\d{4})(\d{2})/,"$1.$2"))}</td><td class="n">${f2(r.ar)}</td><td class="n">${f0(r.amt)}</td><td class="n">${f0(r.ppy)}</td>${r.d!==undefined?`<td class="n">${r.d.toFixed(2)}${r.apx?" (동)":""}</td>`:""}</tr>`).join("")}</tbody></table></div></details>`).join(""):""}
+function applyM(){const s=M().stats||{},m=calc(),msg=[];const r10=v=>Math.round(v/10)*10;
+ for(const r of m.pr){const p=r.p,t=GM[p.grp];if(p.kind==="don"||!t||!s[t]||s[t].n<3)continue;
+  const base=p.basis==="세대당"?PYK:({"공급":r.sup,"계약":r.ctr,"전용":N_(p.excl)}[p.basis]??r.ctr);if(!(base>0&&N_(p.excl)>0))continue;
+  const cv=N_(p.excl)/base*(p.basis==="세대당"?N_(p.excl)/PYK:1);
+  p.lo=r10(s[t].med*cv);p.hi=r10(s[t].top*cv);p.price=p.hi;msg.push(`${p.name} ${f0(p.lo)}~${f0(p.hi)}`)}
+ save();buildProducts();render();T($("mStat"),msg.length?`시세 적용: ${msg.join(" · ")} (${p0()}). 분양가는 상한값으로 두었고 슬라이더로 움직일 수 있습니다.`:"적용할 상품이 없습니다. 상품 용도(공동주택·오피스텔·근생·업무·지산)와 거래 3건 이상이 필요합니다.")}
+const p0=()=>"전용 평당가를 각 상품의 분양가 기준 면적으로 환산";
+$("mkt").innerHTML=`<fieldset><legend>주변 시세 분석 (실거래가)</legend>
+ <p class="d">국토교통부 실거래가 공개시스템(rt.molit.go.kr)에서 사업지 시군구의 아파트·오피스텔·상업업무용 매매 자료를 엑셀이나 CSV로 내려받아 넣으세요. 사업지 지번에서 반경 안의 거래만 골라 전용 평당가의 중위값을 시세 하한, 상위 수준 값을 시세 상한과 분양가로 적용합니다.</p>
+ <div class="grid2"><div>
+ <div class="row t"><label for="mAddr">사업지 지번 (시 구 동 번지)</label><input id="mAddr" data-p="ov.addr" type="text" value="${esc(S.ov.addr)}"></div>
+ <div class="row"><label for="mR">반경</label><input id="mR" data-p="mkt.r" type="number" step="0.1" value="${esc(M().r)}"><span class="u">km</span></div>
+ <div class="row"><label for="mMo">기간 (최근)</label><input id="mMo" data-p="mkt.months" type="number" step="1" value="${esc(M().months)}"><span class="u">개월</span></div>
+ <div class="row"><label for="mYr">건축년도 이후만</label><input id="mYr" data-p="mkt.yr" data-n="1" type="number" step="1" placeholder="전체" value="${has(M().yr)?esc(M().yr):""}"><span class="u">년</span></div>
+ <div class="row t"><label for="mTop">상위 수준</label><select id="mTop" data-p="mkt.top">${[10,20,25,30,50].map(v=>`<option value="${v}"${+M().top===v?" selected":""}>상위 ${v}%</option>`).join("")}</select></div>
+ </div><div>
+ <div class="row t"><label for="mColl">상가·오피스는 집합건물만</label><input id="mColl" data-p="mkt.coll" type="checkbox"${M().coll?" checked":""}></div>
+ <div class="row t"><label for="mDong">반경 대신 쓸 동 (쉼표, 비우면 사업지 동)</label><input id="mDong" data-p="mkt.dongs" type="text" value="${esc(M().dongs)}"></div>
+ <div class="row t"><label for="mKey">카카오 JavaScript 키 (반경 계산용, 이 브라우저에만 저장)</label><input id="mKey" type="text" autocomplete="off" value="${esc((()=>{try{return localStorage.getItem("feas-kakao")||""}catch(e){return""}})())}"></div>
+ <div class="row t"><label for="mType">자료 종류</label><select id="mType"><option value="auto">자동 판별</option><option value="apt">아파트</option><option value="ot">오피스텔</option><option value="com">상업업무용</option></select></div>
+ <label class="drop"><input type="file" id="mFile" accept=".xlsx,.xls,.csv" multiple><span>실거래 파일 선택</span></label>
+ </div></div>
+ <p class="d" id="mStat"></p><div class="scroll"><table class="t" id="mT"></table></div>
+ <div class="tools"><button type="button" id="mApply" disabled>상품 시세·분양가에 적용</button><button type="button" class="sm" id="mClear">거래 자료 비우기</button></div><div id="mList"></div></fieldset>`;
+$("mFile").addEventListener("change",e=>{if(e.target.files.length)addTx([...e.target.files]);e.target.value=""});
+$("mKey").addEventListener("change",e=>{try{localStorage.setItem("feas-kakao",e.target.value.trim())}catch(x){}analyze()});
+let mt=null;$("mkt").addEventListener("input",e=>{if(e.target.dataset.p&&TX.length){clearTimeout(mt);mt=setTimeout(analyze,400)}});
+$("mApply").addEventListener("click",applyM);
+$("mClear").addEventListener("click",()=>{TX=[];files=[];lastSel=[];M().stats=null;save();T($("mStat"),"거래 자료를 비웠습니다.");drawM()});
+M();drawM();if(M().stats)T($("mStat"),"저장된 집계입니다. 파일을 다시 넣으면 새로 계산합니다.");
+}
+}
+</script>
+</body>
+</html>
