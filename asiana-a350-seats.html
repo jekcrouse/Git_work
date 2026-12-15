@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아시아나 A350 이코노미 28~48열 좌석 순위</title>
+<meta name="claude:search" content="아시아나항공 A350-900 이코노미 28열부터 48열까지 좌석배치도를 등급별 색으로 그린 페이지. 좌석을 누르면 장단점과 순위가 나오고, 아래에 2석 비상구·스마티움·프런트존·일반석 순위표가 있다. 비행기 좌석 지도, 좌석 추천표.">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1726);--ink:light-dark(#10223a,#e8f0f7);--sky:#4fb3e8;--or:#ff7a1a;--mut:light-dark(#5a6b7d,#9fb2c4);--line:light-dark(#dbe4ec,#22364d);--card:light-dark(#f3f8fc,#12233a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--sky);color:#10223a;padding:28px 16px 22px}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+h1{font:600 clamp(30px,5vw,48px)/1.08 Outfit,"Noto Sans KR",sans-serif;margin:0 0 10px}
+header p{margin:0;max-width:70ch}
+.kp{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:16px}
+.kp b{display:block;font:600 26px/1.1 Outfit,sans-serif}
+.kp span{font-size:13px}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:28px;padding:24px 0}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.plane{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:14px 8px;max-width:520px;margin:0 auto;width:100%}
+.r{display:grid;grid-template-columns:28px repeat(3,minmax(0,1fr)) 14px repeat(3,minmax(0,1fr)) 14px repeat(3,minmax(0,1fr)) 28px;gap:4px;align-items:center;margin:3px 0}
+.n{font:600 13px Outfit,sans-serif;text-align:center;color:var(--mut)}
+.s{height:34px;border-radius:7px 7px 4px 4px;border:0;font:700 13px "Noto Sans KR",sans-serif;cursor:pointer;color:#10223a;padding:0}
+.s:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.s.on{outline:3px solid var(--ink)}
+.e{height:34px}
+.bar{margin:8px 2px;padding:6px 8px;border-radius:8px;font-size:13px;text-align:center;background:light-dark(#e6edf3,#1b2e45);color:var(--mut)}
+.bar.x{background:var(--or);color:#fff;font-weight:700}
+.zone{font-size:13px;font-weight:700;margin:12px 4px 2px;color:var(--mut)}
+aside{position:sticky;top:12px;align-self:start}
+#d{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+#d h2{font:600 26px/1.1 Outfit,"Noto Sans KR",sans-serif;margin:0 0 4px}
+#d .t{display:inline-block;padding:2px 10px;border-radius:99px;font-size:13px;font-weight:700;color:#10223a;margin-bottom:10px}
+#d ul{padding-left:18px;margin:6px 0}
+.lg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:14px 0 0}
+.lg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:5px}
+section{padding:8px 0 28px}
+h3{font:600 26px/1.15 Outfit,"Noto Sans KR",sans-serif;margin:8px 0 12px}
+.rk{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.3fr);gap:10px 16px;padding:14px 0;border-top:1px solid var(--line);align-items:start}
+.rk .no{font:600 30px/1 Outfit,sans-serif;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:#10223a}
+.rk h4{margin:0;font-size:17px}.rk small{color:var(--mut);font-size:13px}
+.rk p{margin:0;font-size:15px}
+@media(max-width:640px){.rk{grid-template-columns:44px minmax(0,1fr)}.rk p{grid-column:2}}
+.note{font-size:13px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left}
+th{font-size:13px;color:var(--mut)}
+a{color:inherit}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<header><div class="w">
+<h1>A350 이코노미 28~48열: 2인이면 46BC·46GH, 1인이면 29~31열 스마티움</h1>
+<p>아시아나 A350-900(311석) 기준. 색이 진할수록(주황 → 하늘) 좋은 자리, 회색·적색은 피할 자리. 좌석을 누르면 이유가 나온다.</p>
+<div class="kp">
+<div><b>28–31</b><span>이코노미 스마티움(유료, 앞뒤 +7~10cm)</span></div>
+<div><b>32–34</b><span>프런트 존(유료, 간격은 일반석과 같음)</span></div>
+<div><b>46·47</b><span>비상구열 (46BC·GH, 47A·J)</span></div>
+</div></div></header>
+
+<div class="w"><main>
+<div class="plane" id="map" aria-label="좌석 배치도"></div>
+<aside><div id="d"></div>
+<div class="lg" id="lg"></div></aside>
+</main>
+
+<section><h3>순위: 같은 기준(다리 공간 · 소음/화장실 동선 · 창가 · 등받이 · 가격)으로 비교</h3>
+<div id="rank"></div></section>
+
+<section><h3>유료석 가격 (편도 1인, 공식 공지 기준)</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>구분</th><th>일본·중국</th><th>동남아</th><th>서남아</th><th>미주·유럽·호주</th></tr></thead>
+<tbody><tr><td>이코노미 스마티움</td><td>50,000원</td><td>80,000원</td><td>120,000원</td><td>220,000원</td></tr>
+<tr><td>비상구·프런트 존(선호좌석)</td><td colspan="4">이번 조사에서 공식 금액 확인 못 함 · 예약 화면에서 확인</td></tr></tbody></table></div>
+<p class="note">스마티움 금액은 2024년 2월 21일 시행 공지 기준(온라인 사전구매 5% 할인 별도). 2026년 12월 현재 금액은 확인하지 못했다. 대한항공 통합 과정에서 유료좌석 정책이 바뀔 수 있다.</p>
+<p class="note">확인된 사실: 28~31열 스마티움, 32~34열 프런트 존, 46BC/GH·47A/J 비상구(아시아나 공식 A350-900 페이지). 추정: 44열 등받이 제한, 45열 DEF만 있음, 43~44열 화장실 인접(좌석지도 사이트). 46열 가운데(DEF) 존재 여부는 확인 못 함. 아시아나의 ‘듀오 좌석(2인석 상품)’은 공식적으로 A380 2층에만 있고 A350에는 확인되지 않는다 → 여기서 ‘2자리 유료석’은 46BC·46GH 비상구 2석으로 해석했다.</p>
+<p class="note">출처: <a href="https://flyasiana.com/C/US/EN/contents/a350-900">아시아나 A350-900</a> · <a href="https://m.flyasiana.com/C/PH/KO/customer/notice/detail?id=CM202401240002477490">유료 좌석 운임 변경 안내</a> · <a href="https://flyasiana.com/C/US/EN/contents/duo-seat">듀오 좌석</a> · <a href="https://seatcompare.ai/insights/asiana-airlines-a350-900-seat-selection-guide-2026">SeatCompare</a> · <a href="https://seatmap.org/en/airlines/asiana/asiana-airbus-a350-900-359">SeatMap.org</a></p>
+</section></div>
+
+<script>{
+const T={
+1:{c:'#ff7a1a',k:'1위 · 2석 비상구',p:['다리 공간이 사실상 무제한(앞에 좌석 없음)','3석이 아닌 2석이라 일행 둘이 모르는 사람 없이 앉음','창가·안쪽 승객도 남을 넘지 않고 바로 통로로 나감'],m:['창문 없음(문 쪽 자리)','앞이 화장실·문 공간이라 대기 줄·승무원 동선이 지나감','팔걸이 고정, 테이블·모니터가 팔걸이 안에 있어 좌석폭이 약간 좁음','이착륙 때 짐을 발밑에 못 둠, 문 근처라 서늘할 수 있음','유아 동반·15세 미만 등 비상구 배정 제한, 유료(선호좌석) 가능성']},
+2:{c:'#1f8fd6',k:'2위 · 스마티움',p:['앞뒤 간격 +7~10cm','앞쪽이라 하기·기내식 순서 빠름','창가(A·J)도 고를 수 있음'],m:['미주·유럽 편도 1인 22만 원(2024.2 공지)','3-3-3이라 둘이 앉으면 한 자리는 모르는 사람']},
+3:{c:'#4fb3e8',k:'3위 · 창가 비상구(1인)',p:['창가인데 앞 좌석이 없어 다리 공간이 넓음','혼자라면 가성비 최상급'],m:['앞에 문 돌출부가 있어 발 둘 위치가 애매할 수 있음','옆자리(B·H)는 일반 간격 → 2인에겐 의미 반감','화장실·문 쪽 동선']},
+4:{c:'#8fd0f2',k:'4위 · 스마티움 첫 열',p:['스마티움 간격, 앞사람 등받이 없음'],m:['격벽 앞 바시넷(아기 침대) 자리 → 아기 동반석 가능','팔걸이 고정·짐 발밑 불가','앞쪽 화장실·갤리(주방) 인접(28G·H 화장실 근처 언급)']},
+5:{c:'#bfe3f6',k:'5위 · 프런트 존',p:['앞쪽이라 하기 빠름, 엔진 뒤쪽보다 조용한 편'],m:['간격은 일반석과 같은데 돈을 냄 → 장거리에선 가성비 낮음']},
+6:{c:'#e2eef6',k:'6위 · 일반석 중간',p:['추가 비용 없음','화장실·갤리에서 떨어져 조용함(36~41열)'],m:['기본 간격']},
+7:{c:'#cdd6de',k:'7위 · 문 주변 일반석',p:['추가 비용 없음','뒤쪽 문 가까워 통로 이동 편함'],m:['비상구·화장실 앞이라 사람 왕래 많음']},
+8:{c:'#e9a3a3',k:'8위 · 화장실 앞',p:['추가 비용 없음'],m:['화장실 인접, 줄·문 소리·냄새','44열은 뒤가 벽이라 등받이 제한(추정)']},
+9:{c:'#d26464',k:'9위 · 격벽 가운데',p:['앞 좌석 없음'],m:['바로 앞 화장실','바시넷 자리 → 아기 옆 확률 높음','창가 아님, 가운데 블록만 있음(추정)']}};
+const all='ABC DEF GHJ';
+const rows=[];
+const add=(n,spec,f)=>rows.push({n,spec,f});
+for(let n=28;n<=48;n++){
+ if(n==28)add(n,all,s=>4);
+ else if(n<=31)add(n,all,s=>2);
+ else if(n<=34)add(n,all,s=>5);
+ else if(n<=42)add(n,all,s=>(n>=36&&n<=41)?6:7);
+ else if(n<=44)add(n,all,s=>8);
+ else if(n==45)add(n,'___ DEF ___',s=>9);
+ else if(n==46)add(n,'_BC DEF GH_',s=>'BCGH'.includes(s)?1:7);
+ else if(n==47)add(n,all,s=>'AJ'.includes(s)?3:7);
+ else add(n,all,s=>7);
+}
+const zone={28:'이코노미 스마티움 (유료)',32:'프런트 존 (유료)',35:'일반 이코노미'};
+const bar={45:'화장실 · 갤리',46:'↓ 3번 문 · 비상구 ↓'};
+const L='ABCDEFGHJ';
+let h='<div class="r"><span></span>'+L.split('').map((c,i)=>(i==3||i==6?'<span></span>':'')+`<span class="n">${c}</span>`).join('')+'<span></span></div>';
+for(const r of rows){
+ if(zone[r.n])h+=`<div class="zone">${zone[r.n]}</div>`;
+ if(r.n==45)h+=`<div class="bar">${bar[45]}</div>`;
+ if(r.n==46)h+=`<div class="bar x">${bar[46]}</div>`;
+ const cells=r.spec.replace(/ /g,'');
+ h+=`<div class="r"><span class="n">${r.n}</span>`;
+ for(let i=0;i<9;i++){
+  if(i==3||i==6)h+='<span></span>';
+  const c=cells[i];
+  if(c=='_'){h+='<span class="e"></span>';continue}
+  const t=r.f(c);
+  h+=`<button class="s" id="s${r.n}${c}" data-t="${t}" style="background:${T[t].c}" aria-label="${r.n}${c} ${T[t].k}">${c}</button>`;
+ }
+ h+=`<span class="n">${r.n}</span></div>`;
+}
+document.getElementById('map').innerHTML=h;
+const d=document.getElementById('d');
+const show=b=>{
+ document.querySelectorAll('.s.on').forEach(x=>x.classList.remove('on'));
+ b.classList.add('on');
+ const t=T[b.dataset.t];const id=b.id.slice(1);
+ let extra='';
+ if(id.startsWith('46')&&'DEF'.includes(id.slice(-1)))extra='<p class="note">46열 가운데는 실제 존재 여부를 확인 못 해 일반석으로 표시.</p>';
+ if(id=='47B'||id=='47C'||id=='47G'||id=='47H')extra='<p class="note">앞이 46열 2석이라 간격은 일반석과 같다.</p>';
+ d.innerHTML=`<h2>${id}</h2><span class="t" style="background:${t.c}">${t.k}</span><b>장점</b><ul>${t.p.map(x=>`<li>${x}</li>`).join('')}</ul><b>단점</b><ul>${t.m.map(x=>`<li>${x}</li>`).join('')}</ul>${extra}`;
+};
+document.getElementById('map').addEventListener('click',e=>{const b=e.target.closest('.s');if(b)show(b)});
+show(document.getElementById('s46B'));
+document.getElementById('lg').innerHTML=Object.entries(T).map(([k,v])=>`<span><i style="background:${v.c}"></i>${v.k}</span>`).join('');
+const R=[
+[1,'46BC · 46GH','2석 비상구 · 유료(선호좌석) 추정','둘이 간다면 1순위. 다리 공간과 “남 안 넘고 나가기”가 압도적. 창문 없음·화장실 줄·좁은 팔걸이 좌석폭을 감수할 수 있으면 장거리에서 스마티움보다 낫다.'],
+[2,'29~31열 (A-B, H-J, 통로석 C·D·F·G)','스마티움 · 유료','간격 +7~10cm로 확실히 편하고 창가도 가능. 다만 2인이면 3석 블록 중 한 자리에 남이 앉음. 미주·유럽 1인 편도 22만 원이라 2인 왕복이면 88만 원.'],
+[3,'47A · 47J','창가 비상구 · 1인용','혼자라면 사실상 1위급: 창가인데 다리 공간 넓음. 옆 47B·H는 일반 간격이라 2인용으로는 애매.'],
+[4,'28열','스마티움 첫 열','간격은 좋지만 바시넷(아기 침대) 자리라 아기 옆일 확률, 고정 팔걸이. 같은 돈이면 29~31열.'],
+[5,'32~34열','프런트 존 · 유료','간격은 일반석과 같다. 빨리 내리는 값. 환승 시간이 빠듯할 때만 추천.'],
+[6,'36~41열','일반석 중간','무료 중 최선. 화장실·갤리와 떨어져 조용.'],
+[7,'35·42·46DEF·47BC/GH·48열','일반석, 구역 경계','무료지만 화장실·문 쪽 왕래.'],
+[8,'43~44열','화장실 앞','44열은 등받이 제한 가능성. 피할 자리.'],
+[9,'45DEF','격벽 가운데','바로 앞 화장실 + 바시넷. 최하위.']];
+document.getElementById('rank').innerHTML=R.map(([n,a,b,c])=>`<div class="rk"><div class="no" style="background:${T[n].c}">${n}</div><div><h4>${a}</h4><small>${b}</small></div><p>${c}</p></div>`).join('');
+}</script>
+</body></html>
